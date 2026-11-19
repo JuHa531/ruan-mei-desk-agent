@@ -5,6 +5,7 @@ import {createFacialLayers} from './facial-rig.mjs';
 import {exposureSamples} from './motion-blur.mjs';
 import {BONE,drawSkeleton} from './skeleton.mjs';
 import {createCleanBody,createPuppetArt,puppetFrame,drawPuppet,puppetMotionPixels} from './puppet-art.mjs';
+import {loadShowRig,drawShow} from './golden-show-rig.mjs';
 const W=1090,H=1443;
 export const RIG=Object.freeze({width:W,height:H,x:38,y:68,scale:.48,gazeX:288,gazeY:310});
 const poseIndex={idle:0,cake:1,tea:2};
@@ -26,6 +27,9 @@ export function composeCharacterFrame(images,state){
   accessories(ctx,state);return result;
 }
 export async function loadCharacter(){
+  return loadShowRig();
+}
+export async function loadLegacyCharacter(){
   const load=async name=>{const img=new Image();img.src=new URL('../assets/character/'+name,import.meta.url).href;await img.decode();return img;};
   const neutral=await load('ruanmei-neutral.png');
   const [clean,parts,hands,arms,leftForkHand]=await Promise.all([load('ruanmei-body-clean-v1.png'),load('ruanmei-puppet-parts-v1.png'),load('ruanmei-hands-v2.png'),load('ruanmei-continuous-arms-v3.png'),load('ruanmei-fork-left-dorsal-v3.png')]);
@@ -35,6 +39,7 @@ export async function loadCharacter(){
 }
 /** Upload the shared body before interaction; props and limbs are already decoded. */
 export async function warmCharacterPoses(rigs,settings={}){
+ if(rigs.profile){const c=document.createElement('canvas');c.width=600;c.height=800;drawShow(c.getContext('2d'),rigs,{pose:'idle',time:0,head:{},gaze:{}},settings,RIG);return;}
  for(const pose of ['idle']){
   const state={pose,cat:settings.cat===true,gaze:{x:0,y:0},head:{x:0,y:0},time:0,blink:0},key=JSON.stringify([pose,state.cat]);
   let source=rigs.cache.get(key);if(!source){source=composeCharacterFrame(rigs.images,state);rigs.cache.set(key,source);}
@@ -42,6 +47,7 @@ export async function warmCharacterPoses(rigs,settings={}){
  }
 }
 export function drawCharacter(ctx,rigs,state,settings={}){
+  if(rigs.profile){drawShow(ctx,rigs,state,settings,RIG);drawCharacterDecorations(ctx,rigs.images,state,settings);return;}
   // Rasterize for the visible size, with 1.5× oversampling. A small pet does not
   // need several full 1090×1443 GPU/Canvas copies for every temporal sample.
   const tr=ctx.getTransform(),visible=Math.max(Math.hypot(tr.a,tr.b),Math.hypot(tr.c,tr.d))*RIG.scale;

@@ -3,6 +3,7 @@ import { motionAmplitude, motionSpeed, motionTime } from './motion-settings.mjs'
 import {blinkClosure,BLINK_DURATION,facialTarget} from './facial-rig.mjs';
 import {changePose,transitionBlink} from './pose-transition.mjs';
 import {actionClock,actionSpeed} from './action-motion.mjs';
+import {advanceFace} from './golden-face-bones.mjs';
 export const EXPRESSIONS = [
   ['blush', '含蓄', '1', '♡'], ['angry', '生气', '2', '╬'],
   ['sleep', '睡觉', '3', '☾'], ['surprise', '惊讶', '4', '!'],
@@ -17,7 +18,7 @@ export const SKINS = [
 
 export const POSES = [
   ['idle', '日常待机', 'F3', '♡'],
-  ['cake', '吃蛋糕', 'F5', '♜'], ['tea', '喝清茶', 'F6', '◒'],
+  ['cake', '吃蛋糕', 'F5', '♜'], ['tea', '喝咖啡', 'F6', '◒'],
 ].map(([id, label, key, icon]) => ({ id, label, key, icon }));
 
 /** Creates independent renderer state; expression changes never alter desktop preferences. */
@@ -79,6 +80,7 @@ export function advance(state, elapsed, settings = {}) {
   state.time += dt;
   state.actionTime=actionClock(state)+dt*actionSpeed(settings);
   state.actionAge += dt;
+  advanceFace(state,dt);
   // The former exponential filter took roughly 256 ms to reach 90% of a new
   // target. Direct sampling responds on the next frame, including reversals.
   state.gaze.x = settings.eyeTracking === false ? 0 : gazeCoordinate(state.target.x);

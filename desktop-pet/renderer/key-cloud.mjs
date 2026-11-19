@@ -3,7 +3,7 @@ export const KEY_CLOUD_PALETTE=Object.freeze({
   top:'#183e36',middle:'#102e27',bottom:'#071b17',border:'#7ee0c6',
   detail:'#4ba99e',highlight:'#b1eee0',glyph:'#eaf7f1',glyphOutline:'#a3e5d7',
 });
-export const KEY_CLOUD=Object.freeze({x:422,y:354,holdSeconds:.7,fadeSeconds:.3});
+export const KEY_CLOUD=Object.freeze({x:40,y:354,holdSeconds:.7,fadeSeconds:.3});
 // The character remains 600×800; only the transparent effect canvas extends left.
 export const KEY_EFFECT_BOUNDS=Object.freeze({left:140,width:740,height:800});
 /** Hold briefly, then fade at the same position for every supported action. */

@@ -22,7 +22,8 @@ while ($true) {
     try { $null = [System.Diagnostics.Process]::GetProcessById($ParentProcessId) } catch { break }
   }
   $parentCheck = ($parentCheck + 1) % 50
-  if (([int][PetKeys]::GetAsyncKeyState(0x20) -band 0x8000) -ne 0) {
+  $spaceDown = (([int][PetKeys]::GetAsyncKeyState(0x20) -band 0x8000) -ne 0)
+  if ($true) {
     foreach ($entry in $keyMap.GetEnumerator()) {
       $down = ([int][PetKeys]::GetAsyncKeyState($entry.Value) -band 0x8000) -ne 0
       # Support both the main digit row and numeric keypad without double toggling.
@@ -30,6 +31,7 @@ while ($true) {
         $numpadKey = 0x60 + [int]::Parse($entry.Key)
         $down = $down -or (([int][PetKeys]::GetAsyncKeyState($numpadKey) -band 0x8000) -ne 0)
       }
+      if (-not $spaceDown -and $entry.Key -notin @('F3','F5','F6')) { $down = $false }
       if ($down -and -not $held[$entry.Key]) { [Console]::WriteLine($entry.Key) }
       $held[$entry.Key] = $down
     }

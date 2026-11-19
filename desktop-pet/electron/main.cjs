@@ -473,7 +473,7 @@ async function createWindow() {
     if (!renderer.state?.settings || renderer.node !== 'undefined' || !webPreferences.sandbox || !webPreferences.contextIsolation || webPreferences.nodeIntegration) {
       throw new Error('Desktop host isolation / preload smoke check failed');
     }
-    if (renderer.rendering?.mode !== 'mesh') {
+    if (!['mesh','seated-layered-bones'].includes(renderer.rendering?.mode) || !renderer.rendering.assetsReady || renderer.rendering.bones < 10) {
       throw new Error('Desktop character mesh rendering smoke check failed');
     }
     const desktopChecks=smokeNativeHotkeys?null:require('./desktop-smoke.cjs').checkDesktopWindow({window:pet,getState:state,pointer:desktopPointer,topmost,place:placePet,displays:screen.getAllDisplays(),shape:windowShape,updateSettings});

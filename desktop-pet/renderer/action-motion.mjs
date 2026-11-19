@@ -1,5 +1,6 @@
 /** Hand targets and attached props in neutral artwork coordinates. */
 import {relaxedRest,dessertScene,coffeeScene,enterDessert,enterCoffee,exitMeal} from './daily-actions.mjs';
+import {SHOW_PROFILE,showSettled,showEnter,showExit} from './golden-show-motion.mjs';
 export const ACTIONS=['idle','cake','tea'];
 export const clamp=v=>Math.max(0,Math.min(1,v));
 export const ease=v=>{v=clamp(v);return v*v*v*(v*(v*6-15)+10);};
@@ -10,7 +11,8 @@ export const actionSpeed=s=>Math.max(.6,Math.min(1.6,Number.isFinite(s.actionSpe
 const durations={idle:.9,cake:2.2,tea:1.4};
 const idle=relaxedRest;
 /** Periodic usage leaves several seconds of quiet hold between bites/sips. */
-export function settledAction(id,age=0,{idleActions=true}={}){
+export function settledAction(id,age=0,{idleActions=true,characterProfile}={}){
+ if(characterProfile===SHOW_PROFILE)return showSettled(id,age,{idleActions});
  const s=idle(age,idleActions),t=idleActions?Math.max(0,age):0;
  if(id==='cake'){
   Object.assign(s,dessertScene(t,idleActions));
@@ -22,6 +24,7 @@ function blendHands(a,b,t){return{...b,left:point(a.left,b.left,t),right:point(a
 function grips(from,to,t){const r={};for(const k of new Set([...Object.keys(from),...Object.keys(to)])){const v=(from[k]||0)*(1-t)+(to[k]||0)*t;if(v>1e-9)r[k]=v;}return r;}
 /** Incoming props have explicit spatial trajectories; body art never switches. */
 export function enterAction(id,age,from,settings={}){
+ if(from.showProfile===SHOW_PROFILE||settings.characterProfile===SHOW_PROFILE)return showEnter(id,age,from,settings);
  const end=settledAction(id,0,settings),u=Math.max(0,age),d=durations[id]||.9;
  let s=blendHands(from,end,ramp(u,0,d));
  if(id==='cake'){
@@ -33,6 +36,7 @@ export function enterAction(id,age,from,settings={}){
  s.leftGrips=grips(from.leftGrips||{[from.leftKind]:1},{[s.leftKind]:1},leftBlend);s.rightGrips=grips(from.rightGrips||{[from.rightKind]:1},{[s.rightKind]:1},rightBlend);return s;
 }
 function exitAction(from,age){
+ if(from.showProfile===SHOW_PROFILE)return showExit(from,age);
  if(from.prop)return exitMeal(from,age);
  const duration=.9,r=ramp(age,0,duration),s=blendHands(from,idle(0,false),r);
  s.leftKind=from.leftKind;s.rightKind=from.rightKind;
@@ -42,7 +46,7 @@ function exitAction(from,age){
  return s;
 }
 export function actionScene(state,time=actionClock(state),settings={}){
- const m=state.poseMotion,opts={idleActions:settings.hairMotion!==false};
+ const m=state.poseMotion,opts={idleActions:settings.hairMotion!==false,characterProfile:state.characterProfile||settings.characterProfile};
  if(!m)return settledAction(state.pose||'idle',Math.max(0,time-(state.actionStartedAt||0)),opts);
  const age=Math.max(0,time-m.startedAt);if(age<m.exitDuration)return exitAction(m.from,age);
  const start=m.exitDuration?exitAction(m.from,m.exitDuration):m.from,enterAge=age-m.exitDuration;

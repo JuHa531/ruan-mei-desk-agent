@@ -3,6 +3,8 @@ import { EXPRESSIONS, POSES, createPetState, applyAction, actionForKey, advance 
 import { loadCharacter, warmCharacterPoses, drawCharacter, drawCharacterDecorations, composeCharacterFrame, RIG } from './faithful-character.mjs';
 import {poseIsChanging,dominantPose} from './pose-transition.mjs';
 import {pickPuppet} from './puppet-art.mjs';
+import {pickShow} from './golden-show-rig.mjs';
+import {SHOW_PROFILE} from './golden-show-motion.mjs';
 import { createPointerTracking } from './pointer-tracking.mjs';
 import { createCharacterHitRegion, prepareCharacterHitRegions, withKeyCloudRegion } from './hit-region.mjs';
 import { characterView, canvasBacking } from './viewport.mjs';
@@ -12,6 +14,7 @@ import { createInteractions, createExpressionReaction } from './interactions.mjs
 
 const desktop = window.ruanmeiDesktop;
 const state = createPetState();
+state.characterProfile=SHOW_PROFILE;
 const pointerTracking = createPointerTracking(state, RIG);
 const canvas = document.querySelector('#pet');
 const ctx = canvas.getContext('2d');
@@ -56,6 +59,7 @@ function partAtPointer(x, y) {
   // Test the artwork actually on screen, including cloud positions frozen by a drag.
   if (overlayAtPointer(x,y)) return null;
   const view=characterView(innerWidth,innerHeight,viewport),px=((x-view.x)/view.scale-RIG.x)/RIG.scale,py=((y-view.y)/view.scale-RIG.y)/RIG.scale;
+  if(characterAtlas.profile)return pickShow(characterAtlas,px,py);
   const foreground=pickPuppet(characterAtlas.puppet,characterAtlas.actionFrame,px,py);if(foreground)return foreground;
   const pose=dominantPose(state),pickState={...state,pose};
   const point = sourceAtPointer(x,y,innerWidth,innerHeight,viewport,RIG,pickState,settings,characterAtlas.mesh.accelerated);
@@ -219,7 +223,7 @@ document.addEventListener('keydown', event => {
   // The native listener owns desktop input. Browsers/non-Windows retain a local preview fallback.
   if(!hotkeys.typing?.active&&!event.ctrlKey&&!event.altKey&&!event.metaKey)receiveTypedKey(event.key);
   if (event.code === 'Space') { event.preventDefault(); spaceHeld = true; return; }
-  const chord = spaceHeld ? actionForKey(event.code) : null;
+  const chord = (spaceHeld || (!desktop && ['F3','F5','F6'].includes(event.code))) ? actionForKey(event.code) : null;
   if (chord) event.preventDefault();
   if (desktop && settings.legacyHotkeys && hotkeys.legacy?.active) return;
   if (chord && !event.repeat) act(chord);
@@ -314,7 +318,7 @@ try {
       const wasChanging=poseIsChanging(state);advance(state,elapsed,settings);
       if(wasChanging!==poseIsChanging(state))scheduleHitRegion();
       paintCharacter(display); redrawRequested = false;
-      if(characterAtlas.puppet&&now-lastShapeAt>=70){lastShapeAt=now;scheduleHitRegion();}
+      if((characterAtlas.puppet||characterAtlas.profile)&&now-lastShapeAt>=70){lastShapeAt=now;scheduleHitRegion();}
     }
     requestAnimationFrame(frame);
   }
@@ -330,6 +334,7 @@ try {
     render:(expressionOrOptions,_legacyPose=false,time=0,resolutionScale=1) => {
       const options = expressionOrOptions && typeof expressionOrOptions==='object' ? expressionOrOptions : {expression:expressionOrOptions,pose:'idle',time};
       const preview = createPetState();
+      preview.characterProfile=SHOW_PROFILE;
       if (EXPRESSIONS.some(item=>item.id===options.expression)) preview.expression=options.expression;
       if (POSES.some(item=>item.id===options.pose)) preview.pose=options.pose;
       preview.cat=options.cat===true;preview.glasses=options.glasses===true;

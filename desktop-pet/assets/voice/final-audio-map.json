@@ -2,6 +2,8 @@
   "status": "generated",
   "generatedBy": "meimei-local-tts",
   "generatedCount": 36,
+  "revision": "feedback-20261118",
+  "generatedOn": "2026-11-12",
   "lines": [
     {
       "id": "01-1",
@@ -9,7 +11,15 @@
       "groupId": "01",
       "groupName": "早上好",
       "currentPath": "audio-final/01-1.wav",
-      "currentSha256": "bace237b366e75b866f57f35e14870dcbf3f3d3771490a8489578bfa705b674f"
+      "currentSha256": "c0298d6f8cd6721cc78d6dc557fdcc4a3bfc08db195b1a5821b05722732dc0ca",
+      "emotion": "calm",
+      "duration": 6.59,
+      "quality_issue": null,
+      "asr": "早上好，亲爱的，今天也按自己的步调来。",
+      "asr_similarity": 1.0,
+      "revision": "feedback-20261118",
+      "previous_generation_seconds": 190.47,
+      "revisedOn": "2026-11-18"
     },
     {
       "id": "01-2",
@@ -17,7 +27,13 @@
       "groupId": "01",
       "groupName": "早上好",
       "currentPath": "audio-final/01-2.wav",
-      "currentSha256": "21ed47fa91a70e4cf4534394380d755aa4690dbc8b2b36822edc4611edb8fd47"
+      "currentSha256": "6bcbb215b8dbdd53ad2b6da7be7ec8f0abd918aaaa626a92b92a42647ed6835d",
+      "emotion": "calm",
+      "duration": 6.65,
+      "generation_seconds": 6.31,
+      "quality_issue": null,
+      "asr": "啊，醒了，先喝些水，再开始今天的事。",
+      "asr_similarity": 0.9629629629629629
     },
     {
       "id": "01-3",
@@ -25,7 +41,13 @@
       "groupId": "01",
       "groupName": "早上好",
       "currentPath": "audio-final/01-3.wav",
-      "currentSha256": "6ceeac5a115072daef3b9400baa90d1cd72bff34a0a9cadf3ace76825716db05"
+      "currentSha256": "12020f4a101ad22a9f62b6045634eb6bb5e85fce3c66e57f6bd097a5c7542996",
+      "emotion": "calm",
+      "duration": 5.03,
+      "generation_seconds": 5.53,
+      "quality_issue": null,
+      "asr": "晨光正好，今天有什么安排告诉我吧。",
+      "asr_similarity": 1.0
     },
     {
       "id": "02-1",
@@ -33,7 +55,13 @@
       "groupId": "02",
       "groupName": "晚上好",
       "currentPath": "audio-final/02-1.wav",
-      "currentSha256": "49185db2f352458758058791d5c28518ebbb8848cad8f8c9ffbba130016b08fa"
+      "currentSha256": "b02a2eb481a1c3d4d6a00233ede2040f22571a33288568f20602d34a538ab682",
+      "emotion": "calm",
+      "duration": 6.03,
+      "generation_seconds": 5.34,
+      "quality_issue": null,
+      "asr": "哼晚上好，忙了一天，先歇一会。",
+      "asr_similarity": 0.9565217391304348
     },
     {
       "id": "02-2",
@@ -41,7 +69,13 @@
       "groupId": "02",
       "groupName": "晚上好",
       "currentPath": "audio-final/02-2.wav",
-      "currentSha256": "c11f671c939955b5acaa4a0e42503ac07bc15c4279a093c549179223582afa11"
+      "currentSha256": "e46ea53c369522fbe6c8cef0410cbbacb0b34f756d1e4bc16348f1dc713dc2a3",
+      "emotion": "calm",
+      "duration": 5.25,
+      "generation_seconds": 5.2,
+      "quality_issue": null,
+      "asr": "亲爱的，今天有值得记住的事吗？",
+      "asr_similarity": 1.0
     },
     {
       "id": "02-3",
@@ -49,7 +83,13 @@
       "groupId": "02",
       "groupName": "晚上好",
       "currentPath": "audio-final/02-3.wav",
-      "currentSha256": "ee6753ef0388c9bd3fe462344d437e7eb146749a5cfcb18d0e919778ad01110c"
+      "currentSha256": "b4d6fff18cfa10f58823d9b11840b1d8a1f74e859a3de09d3c57ab569a8ad783",
+      "emotion": "calm",
+      "duration": 4.17,
+      "generation_seconds": 4.2,
+      "quality_issue": null,
+      "asr": "夜色安静下来了，我在这里听你说。",
+      "asr_similarity": 1.0
     },
     {
       "id": "03-1",
@@ -57,7 +97,13 @@
       "groupId": "03",
       "groupName": "还不睡",
       "currentPath": "audio-final/03-1.wav",
-      "currentSha256": "e2cc0d06498345116cc8d551b29592e670f016696a85557c0b20641500700296"
+      "currentSha256": "d6f836d24540379ef0f66b7b559d4b468f5423ae180bbc23acf4c8899b57a883",
+      "emotion": "calm",
+      "duration": 5.39,
+      "generation_seconds": 5.58,
+      "quality_issue": null,
+      "asr": "已经很晚了，剩下的事留给明天吧。",
+      "asr_similarity": 1.0
     },
     {
       "id": "03-2",
@@ -65,7 +111,13 @@
       "groupId": "03",
       "groupName": "还不睡",
       "currentPath": "audio-final/03-2.wav",
-      "currentSha256": "34de43e621cbe2172e55364749028bbd2d9abd39065dc7bf6572b7a629a81999"
+      "currentSha256": "c58a1a7682be59fe211f00283bd7e5758d1ecc9d0e965d9d22833066f7c9f869",
+      "emotion": "calm",
+      "duration": 7.58,
+      "generation_seconds": 6.55,
+      "quality_issue": null,
+      "asr": "哼亲爱的，身体也需要休息，别勉强自己。",
+      "asr_similarity": 0.967741935483871
     },
     {
       "id": "03-3",
@@ -73,15 +125,31 @@
       "groupId": "03",
       "groupName": "还不睡",
       "currentPath": "audio-final/03-3.wav",
-      "currentSha256": "2fc8de46a067a80c7e647d0de4b9fc76a7d881ea0dc7bf8fa83863355fb64996"
+      "currentSha256": "1975043897a878fb548a87d7f4973478943364f135afce1864be9e2d0dc5b217",
+      "emotion": "warm",
+      "duration": 6.51,
+      "quality_issue": null,
+      "asr": "哼今天就到这里，睡个好觉，我会在。",
+      "revision": "feedback-20261118",
+      "previous_generation_seconds": 5.45,
+      "revisedOn": "2026-11-18"
     },
     {
       "id": "04-1",
-      "text": "吃过饭了吗？别把这一件事忘了。",
+      "text": "吃过饭了吗？记得按时吃饭，别饿着自己。",
       "groupId": "04",
       "groupName": "吃了没",
       "currentPath": "audio-final/04-1.wav",
-      "currentSha256": "42a3f44189b755849d97380efac8293f0bc603734254f77b0c97f321ce5e9815"
+      "currentSha256": "379bfe4bcb0189379a7b8ab63407a59ea31d577b9619ce6fb60bf85b51eac2ac",
+      "emotion": "calm",
+      "duration": 5.07,
+      "quality_issue": null,
+      "asr": "吃过饭了吗？记得按时吃饭，别饿着自己。",
+      "asr_similarity": 1.0,
+      "regenerated": true,
+      "revision": "feedback-20261118",
+      "previous_generation_seconds": 3.8,
+      "revisedOn": "2026-11-18"
     },
     {
       "id": "04-2",
@@ -89,7 +157,13 @@
       "groupId": "04",
       "groupName": "吃了没",
       "currentPath": "audio-final/04-2.wav",
-      "currentSha256": "f93d4f0ed2c53cce3a7c3446871630319e02732ff6a7c8649152a3966cd58d3b"
+      "currentSha256": "0bf52d286b436e5aa4d8f17e75a7c06e93748e484b41881a7c891060c8b46e30",
+      "emotion": "calm",
+      "duration": 5.77,
+      "generation_seconds": 3.08,
+      "quality_issue": null,
+      "asr": "先吃些东西，工作可以稍等片刻。",
+      "asr_similarity": 1.0
     },
     {
       "id": "04-3",
@@ -97,15 +171,28 @@
       "groupId": "04",
       "groupName": "吃了没",
       "currentPath": "audio-final/04-3.wav",
-      "currentSha256": "5a7722f1f0e48209783b15054769904e4bff435146da295c29c686640d359a5d"
+      "currentSha256": "27553b9583e5e8884533c3b0b25ae5e3c980558cf6913756cda5b52b1005972d",
+      "emotion": "calm",
+      "duration": 3.87,
+      "generation_seconds": 3.89,
+      "quality_issue": null,
+      "asr": "忙之前也照顾好自己的胃口。",
+      "asr_similarity": 1.0
     },
     {
       "id": "05-1",
-      "text": "回来了。手边的事，我替你看着。",
+      "text": "回来了，手边的事，我替你看着。",
       "groupId": "05",
       "groupName": "欢迎回来",
       "currentPath": "audio-final/05-1.wav",
-      "currentSha256": "a0bb542b0ed9497b1c2282a712ee5188393e5c5d3310df4f689d58061a9dcda9"
+      "currentSha256": "262baee67310addd778d7ea93ca91c41cae9ef665e862aea5992263aa111b819",
+      "emotion": "warm",
+      "duration": 4.11,
+      "quality_issue": null,
+      "asr": "回来了，手边的事我替你看着。",
+      "revision": "feedback-20261118",
+      "previous_generation_seconds": 5.0,
+      "revisedOn": "2026-11-18"
     },
     {
       "id": "05-2",
@@ -113,7 +200,13 @@
       "groupId": "05",
       "groupName": "欢迎回来",
       "currentPath": "audio-final/05-2.wav",
-      "currentSha256": "8a284e968942c54d5ee05e93b75019a9d1a1625800c678b2e9dcd689e05a1d70"
+      "currentSha256": "8f7038b69a9b02e31070cf6a6a7b9ecee3dd443bf932a8c7f76cba10d314ae8d",
+      "emotion": "calm",
+      "duration": 5.73,
+      "generation_seconds": 5.72,
+      "quality_issue": null,
+      "asr": "欢迎回来。刚才的安排，我们慢慢接着做。",
+      "asr_similarity": 1.0
     },
     {
       "id": "05-3",
@@ -121,7 +214,13 @@
       "groupId": "05",
       "groupName": "欢迎回来",
       "currentPath": "audio-final/05-3.wav",
-      "currentSha256": "d10fcf0551154d9c122c483575a74eff584591d2a532f2ed3882ff7140674077"
+      "currentSha256": "e558e169d80be1aa3396b0701b52b23a0a74a2b4be37f90a6f9af49774a05cb1",
+      "emotion": "calm",
+      "duration": 4.15,
+      "generation_seconds": 4.47,
+      "quality_issue": null,
+      "asr": "亲爱的，先坐一会儿吧。",
+      "asr_similarity": 1.0
     },
     {
       "id": "06-1",
@@ -129,7 +228,13 @@
       "groupId": "06",
       "groupName": "休息一下",
       "currentPath": "audio-final/06-1.wav",
-      "currentSha256": "054b04a3e7f871027b5cd0833f0925be8ecd810ecb6a87a734de8bdbf4bb3290"
+      "currentSha256": "72c859428a54e99334d978270425b121fe97324f6058c034f8d39d2bc2c10c62",
+      "emotion": "calm",
+      "duration": 4.85,
+      "generation_seconds": 5.28,
+      "quality_issue": null,
+      "asr": "坐的有些久了，起来走几步如何？",
+      "asr_similarity": 0.9230769230769231
     },
     {
       "id": "06-2",
@@ -137,7 +242,13 @@
       "groupId": "06",
       "groupName": "休息一下",
       "currentPath": "audio-final/06-2.wav",
-      "currentSha256": "7420feead6873ab6d974ac8435914ee78349403900d1f75871d3a969b3a2ad23"
+      "currentSha256": "ad746f889b5675259ae60ca736e9676fe4fb9da7912eb40ad3fb633e1bbe1600",
+      "emotion": "calm",
+      "duration": 5.21,
+      "generation_seconds": 5.23,
+      "quality_issue": null,
+      "asr": "把目光从屏幕上移开歇一歇。",
+      "asr_similarity": 1.0
     },
     {
       "id": "06-3",
@@ -145,31 +256,61 @@
       "groupId": "06",
       "groupName": "休息一下",
       "currentPath": "audio-final/06-3.wav",
-      "currentSha256": "e0bbdad3c8d8cc9035c0f6b546e77b3e1eb83b161eebd520c922abb9aef4c98c"
+      "currentSha256": "216345f00dea64898d2249652131912245e0a40a0382a0d497783b477a4243ef",
+      "emotion": "calm",
+      "duration": 5.03,
+      "generation_seconds": 4.7,
+      "quality_issue": null,
+      "asr": "不必把所有事情挤在同一刻完成。",
+      "asr_similarity": 1.0
     },
     {
       "id": "07-1",
-      "text": "新的一周开始了。先挑一件最重要的事。",
+      "text": "亲爱的，下午好。手边的事，按自己的步调来。",
       "groupId": "07",
       "groupName": "午后问候",
       "currentPath": "audio-final/07-1.wav",
-      "currentSha256": "fe32013b552bcd87861ec0573c5d98af72950eee5f6cd3d8ef7682fbbc51a3ee"
+      "currentSha256": "f043b19639dca794818d99ba33baea2262d329fc091fe675f6a23b555fe5a65a",
+      "emotion": "calm",
+      "duration": 7.56,
+      "generation_seconds": 6.7,
+      "quality_issue": null,
+      "asr": "哼亲爱的，下午好，手边的事按自己的步调来。",
+      "asr_similarity": 0.9714285714285714,
+      "pauseAdjustment": {
+        "after": "下午好",
+        "addedSeconds": 0.35,
+        "originalPositionSeconds": 3.95,
+        "originalPcmPreserved": true
+      }
     },
     {
       "id": "07-2",
-      "text": "周一也不必着急。把计划分成几步就好。",
+      "text": "下午了。稍微歇一会儿，再继续也不迟。",
       "groupId": "07",
       "groupName": "午后问候",
       "currentPath": "audio-final/07-2.wav",
-      "currentSha256": "30ac48ce3e45e66d4c719d880022ce1dd9079d6d85374da4b3d8861dda6557fa"
+      "currentSha256": "8078155b760e18429f74affd0bf033eae412038478e901eadc0698ad1d16348b",
+      "emotion": "calm",
+      "duration": 6.47,
+      "generation_seconds": 6.12,
+      "quality_issue": null,
+      "asr": "嗯下午了，稍微歇一会儿，再继续也不迟。",
+      "asr_similarity": 0.9655172413793104
     },
     {
       "id": "07-3",
-      "text": "亲爱的，今天的安排，我们一起看看。",
+      "text": "亲爱的，接下来有什么安排？我们慢慢理清。",
       "groupId": "07",
       "groupName": "午后问候",
       "currentPath": "audio-final/07-3.wav",
-      "currentSha256": "362d968682eac436075587afa0917d92b404d36708054c910ba95911dfc75e8a"
+      "currentSha256": "1daadb4880b5d831f47eef59dba71e43b300e53ffd8d85c5c08165f56611acbd",
+      "emotion": "calm",
+      "duration": 7.15,
+      "generation_seconds": 6.28,
+      "quality_issue": null,
+      "asr": "哼亲爱的，接下来有什么安排，我们慢慢理清。",
+      "asr_similarity": 0.9714285714285714
     },
     {
       "id": "08-1",
@@ -177,7 +318,13 @@
       "groupId": "08",
       "groupName": "周五晚上",
       "currentPath": "audio-final/08-1.wav",
-      "currentSha256": "4557a47af6bc2fadb6dbc9bf6ec599a59313c816e64dd6ec236cdbc1d0351933"
+      "currentSha256": "fa1def2838076c6ee7a84643731368983fb637572c9417255346bf7d6a18ff82",
+      "emotion": "calm",
+      "duration": 4.21,
+      "generation_seconds": 4.53,
+      "quality_issue": null,
+      "asr": "这一周辛苦了，今晚留一点时间给自己。",
+      "asr_similarity": 1.0
     },
     {
       "id": "08-2",
@@ -185,7 +332,13 @@
       "groupId": "08",
       "groupName": "周五晚上",
       "currentPath": "audio-final/08-2.wav",
-      "currentSha256": "24f591076bae5b9a7a63e23fa9bcc18e31e01788239905f291146661c71134c5"
+      "currentSha256": "71eed8ffe862660e4aa4516c5d0faa0f7b43ff92bd57d523243a61f5519d410c",
+      "emotion": "calm",
+      "duration": 5.25,
+      "generation_seconds": 3.02,
+      "quality_issue": null,
+      "asr": "到周五了，未完成的事也可以从容收尾。",
+      "asr_similarity": 1.0
     },
     {
       "id": "08-3",
@@ -193,7 +346,13 @@
       "groupId": "08",
       "groupName": "周五晚上",
       "currentPath": "audio-final/08-3.wav",
-      "currentSha256": "3f52f8ae7f421eb784ff5f5b5bdc5f8f880f892743df5d6348e8c802e587ea29"
+      "currentSha256": "089a68631c87cfc81489d96822e5a32bf15658c6ee042894bfd783490e9a2cb9",
+      "emotion": "calm",
+      "duration": 3.77,
+      "generation_seconds": 4.14,
+      "quality_issue": null,
+      "asr": "晚些时候听首喜欢的歌吧。",
+      "asr_similarity": 1.0
     },
     {
       "id": "09-1",
@@ -201,7 +360,13 @@
       "groupId": "09",
       "groupName": "周末问候",
       "currentPath": "audio-final/09-1.wav",
-      "currentSha256": "3df74ccaa99a976fc068587a4b291ca18c4d287bc218c6e58279bd14dd232fd3"
+      "currentSha256": "b30d218be4f54134b69fadd3a6f1980dcc9e0307b309d0fb57ed7c38dfd0b5b4",
+      "emotion": "calm",
+      "duration": 4.65,
+      "generation_seconds": 5.03,
+      "quality_issue": null,
+      "asr": "周末到了，今天想怎样度过？",
+      "asr_similarity": 1.0
     },
     {
       "id": "09-2",
@@ -209,7 +374,13 @@
       "groupId": "09",
       "groupName": "周末问候",
       "currentPath": "audio-final/09-2.wav",
-      "currentSha256": "e80623f9bb78c680d3f94d9774faf61bcd82b64f359fbe3b57f501168731dcc1"
+      "currentSha256": "1f73c26d60016b10bace67bb5f67ead71ed2b97e3ab4033c109664b87596c478",
+      "emotion": "calm",
+      "duration": 4.15,
+      "generation_seconds": 2.75,
+      "quality_issue": null,
+      "asr": "没有紧迫的安排，就慢一点也无妨。",
+      "asr_similarity": 1.0
     },
     {
       "id": "09-3",
@@ -217,7 +388,13 @@
       "groupId": "09",
       "groupName": "周末问候",
       "currentPath": "audio-final/09-3.wav",
-      "currentSha256": "90fd133fc31131f9fd33e134c9895502f06e9fd1fa14e90d91888716c71c80b9"
+      "currentSha256": "61e54d7cebb0978c4a7a005bf817194eab985bada186919ab7b05011db651238",
+      "emotion": "calm",
+      "duration": 3.23,
+      "generation_seconds": 3.77,
+      "quality_issue": null,
+      "asr": "天气合适的话，出去走走吧。",
+      "asr_similarity": 1.0
     },
     {
       "id": "10-1",
@@ -225,15 +402,28 @@
       "groupId": "10",
       "groupName": "好久不见",
       "currentPath": "audio-final/10-1.wav",
-      "currentSha256": "b1af40e6218e6435a3c7d28c99e666f545dea057b99f16350158397b0a02cdb6"
+      "currentSha256": "5947e3a25953b6f85ab873e424e3bc5683072cab388cae56e14543eff8eeb102",
+      "emotion": "calm",
+      "duration": 5.09,
+      "generation_seconds": 2.98,
+      "quality_issue": null,
+      "asr": "有些日子不见了，近来还好吗？",
+      "asr_similarity": 1.0
     },
     {
       "id": "10-2",
-      "text": "你回来了。愿意和我说说这几天吗？",
+      "text": "亲爱的，愿意和我说说这几天的事吗？",
       "groupId": "10",
       "groupName": "好久不见",
       "currentPath": "audio-final/10-2.wav",
-      "currentSha256": "16e5058f8a703a2615ac1c450aaf4c45ffe9519e8d55fb61927714ab73be2598"
+      "currentSha256": "ad1334a9b27d99b668d0beff1ec801d88ab53b74b2a8b9f3b401b5f202234dde",
+      "emotion": "calm",
+      "duration": 5.7,
+      "generation_seconds": 2.67,
+      "quality_issue": null,
+      "asr": "亲爱的，愿意和我说说这几天的事吗？",
+      "asr_similarity": 1.0,
+      "regenerated": true
     },
     {
       "id": "10-3",
@@ -241,7 +431,13 @@
       "groupId": "10",
       "groupName": "好久不见",
       "currentPath": "audio-final/10-3.wav",
-      "currentSha256": "8419663649abd189072edcfdad454da58f7b400cf1d1d234b3909403e36b533a"
+      "currentSha256": "0941ca67606353470669a44d1864404e6db3d5cee993ae4415c2a40574eb8634",
+      "emotion": "calm",
+      "duration": 6.48,
+      "generation_seconds": 6.14,
+      "quality_issue": null,
+      "asr": "哼亲爱的，见到你，我很安心。",
+      "asr_similarity": 0.9523809523809523
     },
     {
       "id": "11-1",
@@ -249,7 +445,13 @@
       "groupId": "11",
       "groupName": "生日祝福",
       "currentPath": "audio-final/11-1.wav",
-      "currentSha256": "0a277bd1ab88522808df05bd37059b614522fd329b7377b0ebb68f843bc4fdb3"
+      "currentSha256": "e45d06000829444e491c44e2a572a2c9807d7db1a15e323550fbc5c4b00e2168",
+      "emotion": "calm",
+      "duration": 9.03,
+      "generation_seconds": 7.89,
+      "quality_issue": null,
+      "asr": "，生日快乐，亲爱的，愿今天留给你一些美好的记忆。",
+      "asr_similarity": 1.0
     },
     {
       "id": "11-2",
@@ -257,7 +459,13 @@
       "groupId": "11",
       "groupName": "生日祝福",
       "currentPath": "audio-final/11-2.wav",
-      "currentSha256": "827e114987ac74d2c5d878a67b6a8c7ed55698fca5a9492f34ca53838dc2ae4d"
+      "currentSha256": "1564798311c1827d15894b6cfed96caad4a525cc9ec11ab6271231652b7f7eb5",
+      "emotion": "calm",
+      "duration": 4.95,
+      "generation_seconds": 5.3,
+      "quality_issue": null,
+      "asr": "今天是你的生日，也给自己一小分奖励吧。",
+      "asr_similarity": 0.9411764705882353
     },
     {
       "id": "11-3",
@@ -265,7 +473,13 @@
       "groupId": "11",
       "groupName": "生日祝福",
       "currentPath": "audio-final/11-3.wav",
-      "currentSha256": "1e26693e26abcb533b4df645e529588af7b6ded6a1ee5510bc6b5bd781afda2b"
+      "currentSha256": "55367b304dfa2eb4a5cb261c1e804c528266b6b7dd259fe8832f50ff7f1b9d5a",
+      "emotion": "calm",
+      "duration": 4.73,
+      "generation_seconds": 3.12,
+      "quality_issue": null,
+      "asr": "新的一岁，不必急着成为别人期待的模样。",
+      "asr_similarity": 1.0
     },
     {
       "id": "12-1",
@@ -273,7 +487,13 @@
       "groupId": "12",
       "groupName": "暂时告别",
       "currentPath": "audio-final/12-1.wav",
-      "currentSha256": "6f265503f5417f3ff68cfa9891075f92e49a371f2a04a59369c7a497dcc32f55"
+      "currentSha256": "da4e4d414704fd215701c1095279006c9955ce010f86be93f9b9bb0a89e10bef",
+      "emotion": "calm",
+      "duration": 4.53,
+      "generation_seconds": 4.52,
+      "quality_issue": null,
+      "asr": "要离开一会儿，我记着路上小心。",
+      "asr_similarity": 1.0
     },
     {
       "id": "12-2",
@@ -281,7 +501,13 @@
       "groupId": "12",
       "groupName": "暂时告别",
       "currentPath": "audio-final/12-2.wav",
-      "currentSha256": "36bd987485a02c96baf1ab370e28080afaacf093b8515c225fe5cd4c9aad90ff"
+      "currentSha256": "1efa069a273ee1bd1005d25106cde8e75644d94b37deb1402bcd4e78395d71fd",
+      "emotion": "calm",
+      "duration": 6.09,
+      "generation_seconds": 5.81,
+      "quality_issue": null,
+      "asr": "哼今天辛苦了，下次再见。亲爱的。",
+      "asr_similarity": 0.96
     },
     {
       "id": "12-3",
@@ -289,7 +515,14 @@
       "groupId": "12",
       "groupName": "暂时告别",
       "currentPath": "audio-final/12-3.wav",
-      "currentSha256": "6e36ca40f03008e1e0aa45f743da7d0bda582e1a9489902026d27566524d608d"
+      "currentSha256": "0a5e4caffc2cc96dee7a400ad7fe0a26b53237ddf3e3d0e38138422f76dd6bdb",
+      "emotion": "calm",
+      "duration": 3.97,
+      "generation_seconds": 4.44,
+      "quality_issue": null,
+      "asr": "好，先去休息吧，我会在这里。",
+      "asr_similarity": 1.0
     }
-  ]
+  ],
+  "completedOn": "2026-11-14"
 }

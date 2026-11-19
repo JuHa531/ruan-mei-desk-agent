@@ -7,6 +7,7 @@ import {drawKeyCloud,KEY_EFFECT_BOUNDS} from './key-cloud.mjs';
 import {motionAmplitude} from './motion-settings.mjs';
 import {puppetFrame,puppetRectangles} from './puppet-art.mjs';
 import {actionClock} from './action-motion.mjs';
+import {showRectangles} from './golden-show-rig.mjs';
 
 const WIDTH=600,HEIGHT=800,CELL_SIZE=4;
 const regions=new WeakMap();
@@ -106,6 +107,12 @@ function drawDecorations(ctx,images,decoration,amplitude){
  * calls return the same object, so frame/position changes never need setShape.
  */
 export function createCharacterHitRegion(atlas,state={},settings={}){
+ if(atlas.profile){
+  const rects=showRectangles(atlas,state,settings,RIG),columns=Math.ceil(WIDTH/CELL_SIZE),rows=Math.ceil(HEIGHT/CELL_SIZE),cells=new Uint8Array(columns*rows);
+  if(state.expression==='sleep'||state.expression==='dizzy')rects.push({x:110,y:65,width:230,height:70});
+  for(const r of rects){const x0=Math.max(0,Math.floor(r.x/CELL_SIZE)),x1=Math.min(columns,Math.ceil((r.x+r.width)/CELL_SIZE));for(let y=Math.max(0,Math.floor(r.y/CELL_SIZE));y<Math.min(rows,Math.ceil((r.y+r.height)/CELL_SIZE));y++)cells.fill(1,y*columns+x0,y*columns+x1);}
+  return{width:WIDTH,height:HEIGHT,cellSize:CELL_SIZE,rects:rectanglesFromOccupancy({cells,columns,rows,width:WIDTH,height:HEIGHT,cellSize:CELL_SIZE}),buildMs:0};
+ }
  if(atlas.puppet&&!state.baseSilhouette){
   const base=createCharacterHitRegion(atlas,{...state,pose:'idle',poseMotion:null,baseSilhouette:true},settings),rects=[...base.rects];
   for(const offset of[-.025,0,.07,.14]){
