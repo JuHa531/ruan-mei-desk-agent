@@ -26,7 +26,7 @@ function createSettingsWindow({ BrowserWindow, screen, root, icon, isSmokeTest =
         title: '设置', icon,
         show: false, frame: false, roundedCorners: true, thickFrame: true, transparent: false, backgroundColor: '#fffafc',
         resizable: true, movable: true, minimizable: true, maximizable: true,
-        fullscreenable: false, skipTaskbar: false, alwaysOnTop: true, autoHideMenuBar: true,
+        fullscreenable: false, skipTaskbar: false, alwaysOnTop: false, autoHideMenuBar: true,
         webPreferences: {
           preload: path.join(root, 'electron', 'settings-preload.cjs'),
           sandbox: true, contextIsolation: true, nodeIntegration: false,
@@ -56,7 +56,6 @@ function createSettingsWindow({ BrowserWindow, screen, root, icon, isSmokeTest =
     publish(getState());
     if (!isSmokeTest) {
       if (entry.window.isMinimized()) entry.window.restore();
-      entry.window.setAlwaysOnTop(true,'screen-saver');
       entry.window.show();
       entry.window.moveTop();
       entry.window.focus();

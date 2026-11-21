@@ -5,11 +5,11 @@ import {changePose,transitionBlink} from './pose-transition.mjs';
 import {actionClock,actionSpeed} from './action-motion.mjs';
 import {advanceFace} from './golden-face-bones.mjs';
 export const EXPRESSIONS = [
-  ['blush', '含蓄', '1', '♡'], ['angry', '生气', '2', '╬'],
-  ['sleep', '睡觉', '3', '☾'], ['surprise', '惊讶', '4', '!'],
+  ['blush', '害羞', '1', '♡'], ['angry', '生气', '2', '╬'],
+  ['sleep', '睡觉', '3', '☾'], ['surprise', '震惊', '4', '!'],
   ['dizzy', '晕', '5', '◎'], ['wink', 'Wink', '6', '✧'],
   ['cry', '伤心', '7', '◡'], ['heart', '认可', '8', '♥'],
-  ['smile', '微笑', '9', '☺'], ['awkward', '囧', '0', '囧'],
+  ['smile', '温和', '9', '☺'], ['awkward', '不理解', '0', '?'],
 ].map(([id, label, key, icon]) => ({ id, label, key, icon }));
 
 export const SKINS = [

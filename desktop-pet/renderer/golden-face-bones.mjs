@@ -2,7 +2,7 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const FACE_BONES=Object.freeze(['eye-left','iris-left','lid-left','brow-left','eye-right','iris-right','lid-right','brow-right','mouth']);
 const neutral=[1,1,0,0,0,0,0,0];
-const poses={angry:[.8,.8,.15,-.15,-2,0,0,0],sleep:[0,0,0,0,0,0,0,0],surprise:[1.18,1.18,-.05,.05,0,7,0,0],dizzy:[.8,.8,0,0,0,2,1,0],wink:[1,0,0,0,1,0,0,0],cry:[.76,.76,-.10,.10,-2.2,0,0,.5],heart:[.82,.82,-.04,.04,2,0,0,-.15],smile:[.8,.8,0,0,2,0,0,0],awkward:[.8,1,.07,.03,-1,0,0,0],blush:[.94,.94,0,0,1,0,0,0]};
+const poses={angry:[.85,.85,.18,-.18,-1,0,0,0],sleep:[0,0,0,0,0,0,0,0],surprise:[1.17,1.17,-.08,.08,-2.6,0,0,0],dizzy:[.8,.8,0,0,0,2,1,0],wink:[1,0,0,0,1,0,0,0],cry:[.76,.76,-.10,.10,-2.2,0,0,.5],heart:[.82,.82,-.04,.04,2,0,0,-.15],smile:[.91,.91,0,0,4,0,0,0],awkward:[.78,.83,-.09,.06,1,1.5,0,0],blush:[.73,.73,-.025,.025,2.5,0,0,.32]};
 export function facePose(expression){return [...(poses[expression]||neutral)];}
 export function advanceFace(state,dt){state.faceBones??=facePose(null);const target=facePose(state.expression),u=1-Math.exp(-Math.min(.25,Math.max(0,dt))*9);state.faceBones=state.faceBones.map((v,i)=>v+(target[i]-v)*u);}
 export function faceJoints(state,settings={},scene={}){
@@ -22,7 +22,8 @@ export function paintFaceBones(c,state,settings,scene,art={}){const f=faceJoints
    const left=i===0, outer=left?161:416, inner=left?256:323;
    c.save();c.translate(0,317);c.scale(1,Math.max(.002,o));c.translate(0,-317);
    c.beginPath();c.moveTo(outer,297);c.quadraticCurveTo(a.cx,279,inner,298);
-   c.bezierCurveTo(inner,325,a.cx+10,343,a.cx,342);
+   if(left)c.bezierCurveTo(inner,325,a.cx+10,343,a.cx,342);
+   else c.bezierCurveTo(inner+1,321,a.cx-19,340,a.cx,342);
    c.quadraticCurveTo((outer+a.cx)/2,342,outer+(left?15:-15),305);c.closePath();c.clip();
    c.drawImage(a.base,a.x,a.y);
    c.save();c.translate(a.x,a.y);a.mask(c);c.clip();c.translate(-a.x,-a.y);c.translate(0,317);c.scale(1,1/Math.max(.002,o));c.translate(0,-317);c.transform(...e.iris.matrix);c.drawImage(a.iris,a.x,a.y);c.restore();
@@ -55,7 +56,7 @@ export function paintFaceBones(c,state,settings,scene,art={}){const f=faceJoints
   }
  }
  c.strokeStyle='#563338';c.fillStyle='#8c5157';c.lineWidth=1.8;c.lineCap='round';
- if(f.mouth.open>.2){c.beginPath();c.ellipse(291,371,6,Math.max(.2,f.mouth.open),0,0,Math.PI*2);c.fill();}
+ if(f.mouth.open>.2){c.beginPath();c.ellipse(291,371,Math.max(6,13-f.mouth.open),Math.max(.2,f.mouth.open),0,0,Math.PI*2);c.fill();}
  else{c.beginPath();c.moveTo(279,371);c.quadraticCurveTo(291,372+f.mouth.curve,303,371);c.stroke();}
  return f;
 }

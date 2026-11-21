@@ -44,7 +44,7 @@ const ownerPipe=process.argv[process.argv.indexOf('--owner-pipe')+1];
 function ownerEvent(type,extra={}){if(isManaged)process.stdout.write('MEIMEI_PET_EVENT:'+JSON.stringify({type,...extra})+'\n');}
 function openConversation(){if(isManaged){ownerEvent('chat');return true;}return chatWindow.open();}
 function openPetSettings(){return settingsWindow.open().then(panel=>{if(isManaged&&panel&&!panel.isDestroyed()){panel.setTitle('梅梅 · 桌宠设置');ownerEvent('settings-opened');}return panel;}).catch(error=>{if(!quitting)console.error('Pet settings:',error.message);return null;});}
-function keepSettingsAbovePet(){const panel=settingsWindow?.getWindow();if(!isSmokeTest&&panel&&!panel.isDestroyed()&&panel.isVisible()&&!panel.isMinimized())panel.moveTop();}
+function keepSettingsAbovePet(){const panel=settingsWindow?.getWindow();if(!isSmokeTest&&panel&&!panel.isDestroyed()&&panel.isFocused()&&panel.isVisible()&&!panel.isMinimized())panel.moveTop();}
 async function reportStartupPerformance(){
   if(!isManaged||!pet||pet.isDestroyed())return;
   try{
@@ -140,7 +140,7 @@ function saveSettings() {
     if (!settingsFile) return;
     try {
       const bounds = characterBounds ?? savedPosition;
-      const payload = { settings: preferences, position: bounds ? { x: bounds.x, y: bounds.y } : null };
+      const payload = { windowLayerVersion: 1, settings: preferences, position: bounds ? { x: bounds.x, y: bounds.y } : null };
       fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
       fs.writeFileSync(settingsFile + '.tmp', JSON.stringify(payload, null, 2));
       fs.renameSync(settingsFile + '.tmp', settingsFile);
@@ -155,6 +155,8 @@ function loadSettings() {
   try {
     const stored = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     preferences = sanitizeSettings(stored.settings);
+    // Older profiles saved the old pinned default alongside unrelated settings.
+    if (!stored.windowLayerVersion) preferences.alwaysOnTop = false;
     if (stored.position && Number.isFinite(stored.position.x) && Number.isFinite(stored.position.y)) savedPosition = stored.position;
   } catch { /* First start or invalid preferences uses safe defaults. */ }
   // A fresh launch is always interactive; the tray can re-enable click-through.
@@ -635,7 +637,7 @@ app.on('before-quit', () => {
     try {
       const { x, y } = characterBounds??pet.getBounds();
       fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
-      fs.writeFileSync(settingsFile, JSON.stringify({ settings: preferences, position: { x, y } }, null, 2));
+      fs.writeFileSync(settingsFile, JSON.stringify({ windowLayerVersion: 1, settings: preferences, position: { x, y } }, null, 2));
     } catch { /* Shutdown must still release input listeners. */ }
   }
   if (legacyProcess) legacyProcess.kill();

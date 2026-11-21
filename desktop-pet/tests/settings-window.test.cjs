@@ -69,12 +69,12 @@ test('settings window is a sandboxed, frameless, independent singleton and can c
   assert.equal(first.options.frame,false);assert.equal(first.options.roundedCorners,true);assert.equal(first.options.thickFrame,true);
   assert.equal(first.options.title,'设置');assert.equal(first.options.icon,undefined);
   assert.equal(first.options.movable,true);assert.equal(first.options.resizable,true);
-  assert.equal(first.options.alwaysOnTop,true);assert.equal(first.topmost,true);assert.equal(first.level,'screen-saver');
+  assert.equal(first.options.alwaysOnTop,false);assert.ok(!first.topmost);
   assert.equal(first.options.webPreferences.sandbox,true);assert.equal(first.options.webPreferences.contextIsolation,true);assert.equal(first.options.webPreferences.nodeIntegration,false);
   assert.equal(first.menu,null);assert.deepEqual(first.windowOpen({url:'https://example.com'}),{action:'deny'});
   let denied=0;for(const event of ['will-navigate','will-redirect','will-attach-webview'])first.webContents.emit(event,{preventDefault(){denied++;}});
   assert.equal(denied,3);
-  first.minimized=true;await f.controller.open();assert.deepEqual(first.calls.slice(-5),['restore','topmost','show','moveTop','focus']);
+  first.minimized=true;await f.controller.open();assert.deepEqual(first.calls.slice(-4),['restore','show','moveTop','focus']);
   first.bounds={x:20,y:30,width:700,height:800};first.close();assert.equal(f.controller.getWindow(),null);
   const reopened=await f.controller.open();assert.notEqual(reopened,first);assert.equal(f.windows.length,2);
   assert.deepEqual(reopened.getBounds(),{x:20,y:30,width:700,height:800});

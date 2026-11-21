@@ -8,7 +8,7 @@ const { DEFAULT_SETTINGS, EXPRESSION_KEYS, SKIN_KEYS, POSE_KEYS, sanitizeAppeara
 
 test('preferences reject unexpected values and allow one percent through extreme zoom', () => {
   const next = sanitizeSettings({ alwaysOnTop: 'false', clickThrough: true, scale: Infinity, legacyHotkeys: 0, injected: 'ignore' });
-  assert.equal(next.alwaysOnTop, true);
+  assert.equal(next.alwaysOnTop, false);
   assert.equal(next.clickThrough, true);
   assert.equal(next.scale, 1);
   assert.equal(next.legacyHotkeys, true);

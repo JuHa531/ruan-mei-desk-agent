@@ -4,7 +4,7 @@
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 const DEFAULT_SETTINGS = Object.freeze({
-  alwaysOnTop: true, taskbarInFront: false, clickThrough: false, scale: 1, legacyHotkeys: true, alternateHotkeys: false,
+  alwaysOnTop: false, taskbarInFront: false, clickThrough: false, scale: 1, legacyHotkeys: true, alternateHotkeys: false,
   eyeTracking: true, headTracking:true, eyeWarpStrength: 1, hairMotion: true, motionAmplitude: 1, motionSpeed: 1, keyDisplay: true, cat: false, glasses: false,
   interactionsEnabled: true, cursorTrailEnabled: true, cursorTrailStyle: 'pink', cursorTrailDuration: 0.6,
   motionBlur:true,motionBlurStrength:.6,skeletonPreview:false,poseTransition:true,poseTransitionDuration:.46,actionSpeed:1,

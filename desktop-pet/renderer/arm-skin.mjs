@@ -4,7 +4,7 @@ const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const point=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
 export function armSourceRow(part,y){
  const a=y<=part.elbow[1]?part.a:part.elbow,b=y<=part.elbow[1]?part.elbow:part.b,t=(y-a[1])/(b[1]-a[1]);
- const cx=a[0]+(b[0]-a[0])*t,span=Math.min(part.elbow[1]-part.a[1],part.b[1]-part.elbow[1])*.14;
+ const cx=a[0]+(b[0]-a[0])*t,span=Math.min(part.elbow[1]-part.a[1],part.b[1]-part.elbow[1])*(part.elbowBlend??.14);
  return{cx,weight:smooth((y-part.elbow[1]+span)/(2*span))};
 }
 export function armSurface(part,upper,fore){

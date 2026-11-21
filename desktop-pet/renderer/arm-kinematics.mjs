@@ -13,7 +13,7 @@ export function solveLimb3D(root,target,pole,upper=150,lower=110){
  return{root:[...root],elbow:add(root,add(mul(direction,along),mul(normal,height))),wrist:add(root,mul(direction,d)),upper,lower};
 }
 /** Elbow points outward/down; wrist follows the forearm with at most 25 degrees of flex. */
-export function anatomicalArm(root2,grip2,side,depth=75,desiredHandAngle=Math.PI/2,poleHint=null){
+export function anatomicalArm(root2,grip2,side,depth=75,desiredHandAngle=Math.PI/2,poleHint=null,poleWeight=1){
  const root=[...root2,0],target=[...grip2,Math.max(15,depth)],relativeY=grip2[1]-root2[1],raise=clamp((200-relativeY)/300,0,1),front=raise*raise*(3-2*raise),face=clamp((-20-relativeY)/80,0,1),nearFace=face*face*(3-2*face);
  // Build the elbow plane from orthogonal outward/down directions. A fixed
  // diagonal pole became nearly parallel to the reaching arm, then flipped its
@@ -23,7 +23,8 @@ export function anatomicalArm(root2,grip2,side,depth=75,desiredHandAngle=Math.PI
  // The passive/support arm stays tucked; the active utensil arm opens its
  // elbow gradually before rising beside the face. Both use the same basis.
  const restRoll=side==='L'?25+15*front:40*front,roll=(restRoll+(60-restRoll)*nearFace)*Math.PI/180;
- const pole=poleHint||add(mul(outward,Math.cos(roll)),mul(down,Math.sin(roll))),handLength=45;
+ const restingPole=add(mul(outward,Math.cos(roll)),mul(down,Math.sin(roll)));
+ const pole=poleHint?add(mul(restingPole,1-poleWeight),mul(poleHint,poleWeight)):restingPole,handLength=45;
  const evaluate=beta=>{
   const combined=Math.sqrt(110**2+45**2+2*110*45*Math.cos(beta)),joint=solveLimb3D(root,target,pole,150,combined),forward=unit(sub(joint.wrist,joint.elbow)),xy=Math.hypot(forward[0],forward[1]);
   const tangent=xy<1e-6?[1,0,0]:[-forward[1]/xy,forward[0]/xy,0],delta=Math.atan2(45*Math.sin(beta),110+45*Math.cos(beta));
