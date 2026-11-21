@@ -317,8 +317,6 @@ class WindowCtl:
                 ctypes.windll.user32.ShowWindow(h, 3)  # SW_MAXIMIZE
 
     def close(self):
-        if self._pet:
-            self._pet.stop(remember=False)
         h = self._hwnd()
         if h:
             ctypes.windll.user32.PostMessageW(h, 0x0010, 0, 0)  # WM_CLOSE
@@ -432,6 +430,9 @@ def main():
         frameless=FRAMELESS, easy_drag=True, shadow=True,
         js_api=WindowCtl(pet),
     )
+    if not opts.selftest:
+        from desktop_tray import attach_close_menu
+        window.events.before_show += attach_close_menu
     window.events.closed += lambda: pet.stop(remember=False)
     if pet.preferences['enabled'] and not opts.selftest:
         pet.start()
