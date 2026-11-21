@@ -576,10 +576,12 @@ else {
       callback({ cancel: !isLocalResource(details.url, root) && !voices?.allowsUrl(details.url) && !details.url.startsWith('data:') && !details.url.startsWith('blob:') });
     });
     registerIpc();
-    tray = new Tray(createTrayImage(nativeImage));
-    tray.setToolTip(isManaged?'梅梅 · 桌宠模式 · Ctrl+Alt+P 恢复操作':`阮·梅桌宠 ${app.getVersion()} · Ctrl+Alt+P 恢复操作`);
-    tray.on('click', () => tray.popUpContextMenu(buildMenu()));
-    tray.on('right-click', () => tray.popUpContextMenu(buildMenu()));
+    if (!isManaged) {
+      tray = new Tray(createTrayImage(nativeImage));
+      tray.setToolTip(`阮·梅桌宠 ${app.getVersion()} · Ctrl+Alt+P 恢复操作`);
+      tray.on('click', () => tray.popUpContextMenu(buildMenu()));
+      tray.on('right-click', () => tray.popUpContextMenu(buildMenu()));
+    }
     hotkeys.recovery = globalShortcut.register('CommandOrControl+Alt+P', () => recover());
     configureAlternateHotkeys();
     configureLegacyHotkeys();

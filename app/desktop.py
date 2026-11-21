@@ -287,6 +287,7 @@ class WindowCtl:
 
     def __init__(self, pet=None):
         self._pet = pet
+        self._request_close = None
 
     def pet_status(self):
         return self._pet.status() if self._pet else {'enabled': False, 'available': False}
@@ -317,9 +318,8 @@ class WindowCtl:
                 ctypes.windll.user32.ShowWindow(h, 3)  # SW_MAXIMIZE
 
     def close(self):
-        h = self._hwnd()
-        if h:
-            ctypes.windll.user32.PostMessageW(h, 0x0010, 0, 0)  # WM_CLOSE
+        if self._request_close is not None:
+            self._request_close()
 
 
 def on_start(url, do_selftest=False):
@@ -424,16 +424,21 @@ def main():
         except Exception:
             pass
     pet = PetController(ROOT, pet_action)
+    controls = WindowCtl(pet)
     window = webview.create_window(
         "梅梅", url, width=1280, height=860, min_size=(900, 620),
         background_color="#07100e", text_select=True,
         frameless=FRAMELESS, easy_drag=True, shadow=True,
-        js_api=WindowCtl(pet),
+        js_api=controls,
     )
     if not opts.selftest:
         from desktop_tray import attach_close_menu
-        window.events.before_show += attach_close_menu
-    window.events.closed += lambda: pet.stop(remember=False)
+        def install_tray():
+            controls._request_close = attach_close_menu(window, pet)
+        window.events.before_show += install_tray
+    def stop_pet():
+        pet.stop(remember=False)
+    window.events.closed += stop_pet
     if pet.preferences['enabled'] and not opts.selftest:
         pet.start()
     print("[启动] 窗口开了：%s（内核 WebView2，不经过浏览器）" % url)

@@ -1,12 +1,17 @@
 """Close choices for the Windows desktop host, on its WinForms UI thread."""
 
 
-def attach_close_menu(window):
+from pathlib import Path
+
+
+PREFERENCE_FILE = Path(__file__).with_name("desktop-profile") / "close-action.txt"
+
+
+def attach_close_menu(window, pet):
+    from System import Action
     from System.Drawing import SystemIcons
     from System.Windows.Forms import (
-        Button, CloseReason, ContextMenuStrip, DialogResult, FlowDirection,
-        FlowLayoutPanel, Form, FormBorderStyle, FormStartPosition, Label,
-        NotifyIcon, Padding, ToolStripMenuItem,
+        CloseReason, ContextMenuStrip, MessageBox, NotifyIcon, ToolStripMenuItem,
     )
 
     owner = window.native
@@ -20,68 +25,86 @@ def attach_close_menu(window):
         owner.Show()
         from window_focus import raise_native_window
         raise_native_window(owner.Handle.ToInt64())
-        tray.Visible = False
 
     def quit_app(*_):
         nonlocal exiting
         exiting = True
         owner.Close()
 
-    for caption, action in [("打开梅梅", restore), ("完全退出", quit_app)]:
+    def add_action(caption, action):
         item = ToolStripMenuItem(caption)
         item.Click += action
         menu.Items.Add(item)
+        return item
+
+    add_action("打开梅梅", restore)
+    toggle = add_action("启用桌宠", lambda *_: pet.toggle())
+    settings = add_action("桌宠设置", lambda *_: pet.settings())
+
+    def refresh_pet_items(*_):
+        state = pet.status()
+        toggle.Text = "收起桌宠" if state["enabled"] else "启用桌宠"
+        toggle.Enabled = state["enabled"] or state["available"]
+        settings.Enabled = state["available"]
+
+    menu.Opening += refresh_pet_items
+    behavior = ToolStripMenuItem("关闭主窗口时")
+    menu.Items.Add(behavior)
+    add_action("完全退出", quit_app)
+    try:
+        exit_on_close = PREFERENCE_FILE.read_text(encoding="utf-8").strip() == "exit"
+    except (OSError, UnicodeError):
+        exit_on_close = False
+
+    def select_action(sender, _):
+        nonlocal exit_on_close
+        selected = sender == exit_item
+        try:
+            PREFERENCE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            temporary = PREFERENCE_FILE.with_suffix(".tmp")
+            temporary.write_text("exit" if selected else "tray", encoding="utf-8")
+            temporary.replace(PREFERENCE_FILE)
+        except OSError:
+            MessageBox.Show("关闭方式保存失败，请重试。", "梅梅")
+            return
+        exit_on_close = selected
+        exit_item.Checked = selected
+        tray_item.Checked = not selected
+
+    tray_item = ToolStripMenuItem("收起到托盘")
+    exit_item = ToolStripMenuItem("完全退出")
+    for item in (tray_item, exit_item):
+        item.Click += select_action
+        behavior.DropDownItems.Add(item)
+    exit_item.Checked = exit_on_close
+    tray_item.Checked = not exit_on_close
     tray.ContextMenuStrip = menu
     tray.DoubleClick += restore
+    tray.Visible = True
 
     def closing(_, event):
-        if exiting or event.Cancel or event.CloseReason != CloseReason.UserClosing:
+        if exiting or exit_on_close or event.Cancel or event.CloseReason != CloseReason.UserClosing:
             return
-        dialog = Form()
-        try:
-            dialog.Text = "关闭梅梅"
-            dialog.FormBorderStyle = FormBorderStyle.FixedDialog
-            dialog.MaximizeBox = dialog.MinimizeBox = dialog.ShowInTaskbar = False
-            dialog.StartPosition = FormStartPosition.CenterParent
-            dialog.AutoSize = True
-            layout = FlowLayoutPanel()
-            layout.AutoSize = True
-            layout.Padding = Padding(12)
-            layout.FlowDirection = FlowDirection.TopDown
-            label = Label()
-            label.AutoSize = True
-            label.Text = "收起后，可双击系统托盘里的梅梅图标返回对话。"
-            layout.Controls.Add(label)
-            buttons = FlowLayoutPanel()
-            buttons.AutoSize = True
-            for caption, result in [("收起到托盘", DialogResult.Yes),
-                                    ("完全退出", DialogResult.No),
-                                    ("取消", DialogResult.Cancel)]:
-                button = Button()
-                button.Text = caption
-                button.AutoSize = True
-                button.DialogResult = result
-                buttons.Controls.Add(button)
-                if result == DialogResult.Cancel:
-                    dialog.CancelButton = button
-            layout.Controls.Add(buttons)
-            dialog.Controls.Add(layout)
-            choice = dialog.ShowDialog(owner)
-        finally:
-            dialog.Dispose()
-        event.Cancel = choice != DialogResult.No
-        if choice == DialogResult.Yes:
-            tray.Visible = True
-            owner.Hide()
+        event.Cancel = True
+        owner.Hide()
 
     def closed(*_):
         tray.Dispose()
         menu.Dispose()
 
-    def visible_changed(*_):
-        if owner.Visible:
-            tray.Visible = False
-
-    owner.VisibleChanged += visible_changed
     owner.FormClosing += closing
     owner.FormClosed += closed
+
+
+    # The page bridge runs on a worker thread. Handle its title-bar button on
+    # the owning UI thread without initiating Windows shutdown for a tray hide.
+    def titlebar_close():
+        if exit_on_close:
+            quit_app()
+        else:
+            owner.Hide()
+
+    def request_close():
+        owner.BeginInvoke(Action(titlebar_close))
+
+    return request_close
