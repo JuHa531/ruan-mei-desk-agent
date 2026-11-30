@@ -9,6 +9,9 @@ test('settings actions allow only the existing appearance commands and discard e
   for(const value of [null,[],{},'reset',{type:'quit'},{type:'expression',id:null},{type:'expression',id:'pat'},{type:'pose',id:'cat'},{type:'toggle-skin',id:'tea'},{type:'__proto__',id:'x'}])assert.equal(settingsAction(value),null);
   for(const value of [{type:'expression',id:'blush'},{type:'pose',id:'cake'},{type:'toggle-skin',id:'glasses'}])assert.deepEqual(settingsAction({...value,script:'ignored'}),value);
   assert.deepEqual(settingsAction({type:'reset',id:'ignored'}),{type:'reset'});
+  assert.deepEqual(settingsAction({type:'emotion',id:'cry'}),{type:'emotion',id:'cry'});
+  assert.deepEqual(settingsAction({type:'emotion',id:null}),{type:'emotion',id:null});
+  assert.equal(settingsAction({type:'emotion',id:'cake'}),null);
 });
 
 test('settings IPC rejects the pet, subframes, navigated documents and destroyed windows',()=>{

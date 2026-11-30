@@ -14,7 +14,7 @@ function fixture({ saved = {}, available = true, interactionAvailable = availabl
   let now = new Date(2026,9,26,8).getTime(), nextTimer = 0, quitCount = 0;
   let speechHooks, environmentHooks, active = null, replies;
   const intervals = new Map(), timeouts = new Map(), stored = new Map();
-  const lines = new Map(), played = [], stopped = [], published = [], volumeChanges = [];
+  const lines = new Map(), played = [], stopped = [], published = [], volumeChanges = [], playbackEvents = [];
   const interactionLines = new Map(INTERACTION_CATALOG.map(line=>[line.id,{...line,audioUrl:`file:///interaction/${line.id}.wav`} ]));
   const assetCalls = [];
   const environment = {idleSeconds:0,locked:false,suspended:false,fullscreen:false,monitorReady:true};
@@ -76,7 +76,7 @@ function fixture({ saved = {}, available = true, interactionAvailable = availabl
   const productionController=module.exports.createVoiceController({root:path.resolve(__dirname,'..'),userData:directory,
     interactionAssetDirectory:path.resolve('voice-controller-unit-interaction-assets'),
     getCharacterBounds:()=>({x:100,y:100,width:420,height:560}),getPreferences:()=>preferences,
-    publish:value=>published.push(value),quit:()=>quitCount++,testHooks});
+    publish:value=>published.push(value),onPlayback:value=>playbackEvents.push({...value}),quit:()=>quitCount++,testHooks});
   const controller={...productionController,...testHooks};
   controller.start();
   const flush=async()=>{await Promise.resolve();await Promise.resolve();};
@@ -91,7 +91,7 @@ function fixture({ saved = {}, available = true, interactionAvailable = availabl
     now=target;await flush();
   }
   return {
-    controller,productionController,testHooks,played,stopped,published,volumeChanges,intervals,timeouts,environment,preferences,assetCalls,
+    controller,productionController,testHooks,played,stopped,published,volumeChanges,playbackEvents,intervals,timeouts,environment,preferences,assetCalls,
     replyHistory:()=>replies.snapshot(),
     get now(){return now;},get quitCount(){return quitCount;},
     persisted:()=>JSON.parse(stored.get(file)),
@@ -136,6 +136,24 @@ test('developer playback hooks are explicitly injected and never attached to the
   assert.equal(playedToday(f),0);f.controller.dispose();
 });
 
+test('audible recordings notify the pet at playback start and replacement', async()=>{
+  const f = fixture();
+  await f.testHooks.playVoice('01-1');
+  const first = f.played.at(-1);
+  assert.deepEqual(f.playbackEvents, []);
+  f.started(first);
+  f.started(first);
+  await f.testHooks.playVoice('01-2');
+  const second = f.played.at(-1);
+  f.started(second);
+  f.finish(second);
+  assert.deepEqual(f.playbackEvents, [
+    {active:true, token:first.token}, {active:false, token:first.token},
+    {active:true, token:second.token}, {active:false, token:second.token},
+  ]);
+  f.controller.dispose();
+});
+
 test('interaction captions work without audio assets and never consume automatic history', async()=>{
   const f=fixture({available:false,saved:{settings:{dnd:true,volume:0}}}), before=f.controller.getHistory();
   assert.equal(await f.controller.interact('head-pat'),true);
@@ -147,6 +165,7 @@ test('interaction captions work without audio assets and never consume automatic
   assert.equal(await f.controller.interact('poke-annoyed'),true,'Angry escalation replaces the gentle caption immediately');
   const angry=f.played.at(-1);f.started(angry);f.finish(angry);
   assert.deepEqual(f.controller.getHistory(),before);assert.equal(f.quitCount,0);
+  assert.deepEqual(f.playbackEvents, [], 'Silent captions do not interrupt pose as speech');
   assert.equal(await f.controller.interact('__proto__'),false);
   assert.equal(await f.controller.interact({text:'untrusted'}),false);
   f.controller.dispose();

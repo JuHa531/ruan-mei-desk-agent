@@ -53,6 +53,12 @@ test('preload keeps event metadata private and removes subscriptions cleanly', (
   const stopDrag=bridge.onDragState(active=>{received=active;});
   listeners.get('pet:drag-state')({sender:'hidden'},true);assert.equal(received,true);
   stopDrag();assert.equal(listeners.has('pet:drag-state'),false);
+  const stopSpeech = bridge.onSpeech(value => { received = value; });
+  const speech = {active:true, token:'clip', emotion:'happy'};
+  listeners.get('pet:speech')({sender:'hidden'}, speech);
+  assert.deepEqual(received, speech);
+  stopSpeech();
+  assert.equal(listeners.has('pet:speech'), false);
   const stopTyped = bridge.onTypedKey((...args) => { received = args; });
   listeners.get('pet:typed-key')({sender:'hidden'}, 'A'); assert.deepEqual(received, ['A']);
   stopTyped(); assert.equal(listeners.has('pet:typed-key'),false);

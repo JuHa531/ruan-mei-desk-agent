@@ -1,14 +1,168 @@
 'use strict';
 const {createServer}=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {chromium}=require('playwright'),root=path.resolve(__dirname,'..'),out=path.join(root,'artifacts');
+const {chromium}=require('playwright'),workspace=path.resolve(__dirname,'..'),out=path.join(workspace,'artifacts');
+const root=path.resolve(process.argv.find(arg=>arg.startsWith('--renderer-root='))?.slice(16)??workspace);
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://localhost');if(url.pathname==='/review.html'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><body></body>');return;}const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}try{res.setHeader('Content-Type',({'.mjs':'text/javascript','.png':'image/png'})[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}});
+const legacy=process.argv.includes('--legacy');
+const cycleSeconds=Number(process.argv.find(arg=>arg.startsWith('--cycle='))?.slice(8)??17);
+assert.ok(Number.isFinite(cycleSeconds)&&cycleSeconds>0,'--cycle must be a positive number of seconds');
+
+async function measureSeatedCoffee({cycleSeconds}) {
+ const {loadCharacter,drawCharacter}=await import('/renderer/faithful-character.mjs');
+ const {SHOW_PROFILE,SHOW_CUP_RIM,showAttachment}=await import('/renderer/golden-show-motion.mjs');
+ const {COFFEE_POSE}=await import('/renderer/coffee-pose-config.mjs');
+ const rig=await loadCharacter();
+ if(rig.profile!==SHOW_PROFILE)throw new Error('This measurement requires the live seated rig');
+ const canvas=Object.assign(document.createElement('canvas'),{width:300,height:400}),ctx=canvas.getContext('2d');
+ ctx.scale(.5,.5);
+ const settings={actionSpeed:1,hairMotion:true,headTracking:false,motionBlur:false};
+ const framesPerSecond=120,angleDegrees=180/Math.PI;
+ const turnThresholdDegrees=30,minTurnSpeed=2;
+ const subtract=(a,b)=>a.map((value,i)=>value-b[i]);
+ const length=vector=>Math.hypot(...vector);
+ const directionChange=(a,b)=>{
+  const dot=a.reduce((acc,value,i)=>acc+value*b[i],0);
+  return Math.acos(Math.max(-1,Math.min(1,dot/(length(a)*length(b)))))*angleDegrees;
+ };
+ const upper=arm=>subtract(arm.elbow,arm.root);
+ const palm=arm=>subtract(arm.grip,arm.wrist);
+ const roles=['handleHand','supportHand'];
+
+ function render(pose,time){
+  drawCharacter(ctx,rig,{characterProfile:SHOW_PROFILE,pose,time,actionTime:time,motionTime:0,head:{x:0,y:0}},settings);
+  return rig.lastFrame;
+ }
+
+ // The motion anchor is the sprite pivot. Measure the visible cup centre
+ // separately as the centre of the sprite's nontransparent bounds.
+ const {data,image}=rig.parts.cup;
+ let left=image.width,top=image.height,right=-1,bottom=-1;
+ for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++){
+  if(data[(y*image.width+x)*4+3]<32)continue;
+  left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+ }
+ if(right<left)throw new Error('The cup sprite has no visible bounds');
+ const centre=[(left+right+1)/2,(top+bottom+1)/2];
+ const mapPoint=(matrix,[x,y])=>[matrix[0]*x+matrix[2]*y+matrix[4],matrix[1]*x+matrix[3]*y+matrix[5]];
+ const idle=render('idle',0).arms;
+ const metrics={
+  maxUpperArmRotationFromIdleDegrees:{handleHand:0,supportHand:0},
+  maxPalmStepDegrees:{handleHand:0,supportHand:0},
+  maxProjectedPalmStepDegrees:{handleHand:0,supportHand:0},
+  maxCupCentreSpeedPxPerSecond:0,maxCupCentreAccelerationPxPerSecondSquared:0,
+  abruptDirectionChanges:0,maxMeasuredDirectionChangeDegrees:0,
+  maxWristFlexDegrees:0,maxBoneLengthErrorPx:0,maxGripTargetErrorPx:0,
+  raisedFrames:0,minRaisedOutwardPx:{handleHand:Infinity,supportHand:Infinity},
+  minRaisedBelowShoulderPx:{handleHand:Infinity,supportHand:Infinity},
+  maxRaisedRimToMouthPx:0,maxRaisedEyeOpenness:0,
+ };
+ const directionChanges=[];
+ const samples=[];
+ const headPivot=[563,750];
+ const idleFrame=render('idle',0);
+ const idleHead=mapPoint(idleFrame.headMatrix,headPivot);
+ let previous=null,previousVelocity=null,highest=null,restPivot=null;
+ for(let i=0;i<=Math.round(cycleSeconds*framesPerSecond);i++){
+  const time=i/framesPerSecond;
+  const frame=render('tea',time);
+  const cup=frame.layers.find(layer=>layer.name==='cup');
+  if(!cup){
+   previous=null;
+   previousVelocity=null;
+   continue;
+  }
+  const {scene,arms}=frame,position=mapPoint(cup.m,centre),pivot=[scene.prop.x,scene.prop.y];
+  if(!restPivot)restPivot=pivot;
+  for(const [index,arm] of arms.entries()){
+   const role=roles[index];
+   metrics.maxUpperArmRotationFromIdleDegrees[role]=Math.max(metrics.maxUpperArmRotationFromIdleDegrees[role],
+    directionChange(upper(idle[index]),upper(arm)));
+   metrics.maxWristFlexDegrees=Math.max(metrics.maxWristFlexDegrees,
+    Math.abs(arm.wristFlex*angleDegrees),directionChange(subtract(arm.wrist,arm.elbow),palm(arm)));
+   for(const [end,start,expected] of [['elbow','root','upper'],['wrist','elbow','lower'],['grip','wrist','handLength']]){
+    metrics.maxBoneLengthErrorPx=Math.max(metrics.maxBoneLengthErrorPx,Math.abs(length(subtract(arm[end],arm[start]))-arm[expected]));
+   }
+   const target=index===0?scene.left:scene.right;
+   metrics.maxGripTargetErrorPx=Math.max(metrics.maxGripTargetErrorPx,length(subtract(arm.grip.slice(0,2),target)));
+   if(previous){
+    const prior=previous.arms[index],delta=arm.handAngle-prior.handAngle;
+    metrics.maxPalmStepDegrees[role]=Math.max(metrics.maxPalmStepDegrees[role],directionChange(palm(prior),palm(arm)));
+    metrics.maxProjectedPalmStepDegrees[role]=Math.max(metrics.maxProjectedPalmStepDegrees[role],
+     Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))*angleDegrees);
+   }
+  }
+  const rim=showAttachment(scene.prop,SHOW_CUP_RIM);
+  const rimToMouthPx=length(subtract(rim,frame.lip));
+  const headDegrees=Math.atan2(frame.headMatrix[1],frame.headMatrix[0])*angleDegrees;
+  const headOffsetFromIdle=subtract(mapPoint(frame.headMatrix,headPivot),idleHead);
+  if(scene.sip===1){
+   metrics.raisedFrames++;
+   metrics.maxRaisedRimToMouthPx=Math.max(metrics.maxRaisedRimToMouthPx,rimToMouthPx);
+   metrics.maxRaisedEyeOpenness=Math.max(metrics.maxRaisedEyeOpenness,...rig.faceJoints.eyes.map(eye=>eye.openness));
+   for(const [index,arm] of arms.entries()){
+    const role=roles[index],offset=subtract(arm.elbow,arm.root);
+    metrics.minRaisedOutwardPx[role]=Math.min(metrics.minRaisedOutwardPx[role],offset[0]*(index===0?-1:1));
+    metrics.minRaisedBelowShoulderPx[role]=Math.min(metrics.minRaisedBelowShoulderPx[role],offset[1]);
+   }
+  }
+  if(!highest||pivot[1]<highest.cupPivot[1]-1e-8){
+   highest={timeSeconds:time,cupPivot:pivot,cupCentre:position,supportTarget:scene.right,
+    idleSupportElbow:idle[1].elbow.slice(0,2),supportTargetToIdleElbowPx:length(subtract(scene.right,idle[1].elbow.slice(0,2))),
+    elbowOffsetsFromShoulder:arms.map(arm=>subtract(arm.elbow,arm.root)),rimToMouthPx,headDegrees,headOffsetFromIdle};
+  }
+  if(previous){
+   const velocity=subtract(position,previous.position).map(v=>v*framesPerSecond);
+   const speed=length(velocity);
+   metrics.maxCupCentreSpeedPxPerSecond=Math.max(metrics.maxCupCentreSpeedPxPerSecond,speed);
+   if(previousVelocity){
+    const acceleration=length(subtract(velocity,previousVelocity))*framesPerSecond;
+    metrics.maxCupCentreAccelerationPxPerSecondSquared=Math.max(metrics.maxCupCentreAccelerationPxPerSecondSquared,acceleration);
+    if(speed>=minTurnSpeed&&length(previousVelocity)>=minTurnSpeed){
+     const turn=directionChange(velocity,previousVelocity);
+     metrics.maxMeasuredDirectionChangeDegrees=Math.max(metrics.maxMeasuredDirectionChangeDegrees,turn);
+     if(turn>turnThresholdDegrees)directionChanges.push({timeSeconds:time,degrees:turn});
+    }
+   }
+   previousVelocity=velocity;
+  }
+  samples.push({timeSeconds:time,cupCentre:position,cupPivot:pivot});
+  previous={arms,position};
+ }
+ metrics.abruptDirectionChanges=directionChanges.length;
+ return {renderer:rig.renderer.mode,framesPerSecond,cycleSeconds,visibleFrames:samples.length,
+  coordinates:'original artwork pixels (1090 x 1443)',
+  cupCentreMethod:'centre of sprite alpha bounds (alpha >= 32), transformed by the actual cup layer',
+  scope:'settled coffee cycle with head tracking disabled and decorative clock fixed at zero',
+  directionBreakRule:{turnThresholdDegrees,minSpeedPxPerSecond:minTurnSpeed},
+  metrics,highest,expectedHeadDropPx:COFFEE_POSE.headDropPx,restCupPivot:restPivot,cupRisePx:restPivot[1]-highest.cupPivot[1],samples,directionChanges};
+}
+
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({channel:'msedge',headless:true});try{
  const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/review.html`);
+ if(!legacy){
+  const report=await page.evaluate(measureSeatedCoffee,{cycleSeconds});
+  assert.equal(report.renderer,'seated-layered-bones');
+  assert.ok(report.visibleFrames>1&&report.highest,'the rendered cycle must contain a visible cup');
+  assert.ok(report.metrics.maxBoneLengthErrorPx<1e-7,'arm bone length changed');
+  assert.ok(report.metrics.maxWristFlexDegrees<=25.00001,'wrist exceeds 25 degrees');
+  assert.ok(report.metrics.maxGripTargetErrorPx<.01,'a grip cannot reach its current target');
+  const {metrics,highest}=report;
+  assert.ok(metrics.raisedFrames>0,'the full-sip phase must be sampled');
+  assert.ok(Math.abs(highest.headOffsetFromIdle[1]-report.expectedHeadDropPx)<.01,'head drop differs from the configured value');
+  assert.ok(metrics.maxRaisedRimToMouthPx<1,'cup rim misses the drawn mouth during the sip');
+  assert.ok(metrics.maxRaisedEyeOpenness<.01,'eyes stay open during the sip');
+  assert.ok(Math.abs(highest.headDegrees)>=6&&Math.abs(highest.headDegrees)<=10,'head lean outside the requested range');
+  fs.mkdirSync(out,{recursive:true});
+  fs.writeFileSync(path.join(out,'meimei-coffee-metrics.json'),JSON.stringify(report,null,2));
+  const {samples,directionChanges,...summary}=report;
+  console.log(JSON.stringify(summary,null,2));
+  return;
+ }
  const report=await page.evaluate(async()=>{
-  const {loadCharacter,drawCharacter}=await import('/renderer/faithful-character.mjs'),{createPetState,applyAction}=await import('/renderer/state.mjs'),{forkTip,attachment,CUP_GRIP,CUP_RIM,CUP_BASE}=await import('/renderer/daily-actions.mjs'),{actionScene}=await import('/renderer/action-motion.mjs'),{BONE,transform}=await import('/renderer/skeleton.mjs');
+  const {loadLegacyCharacter,drawCharacter}=await import('/renderer/faithful-character.mjs'),{createPetState,applyAction}=await import('/renderer/state.mjs'),{forkTip,attachment,CUP_GRIP,CUP_RIM,CUP_BASE}=await import('/renderer/daily-actions.mjs'),{actionScene}=await import('/renderer/action-motion.mjs'),{BONE,transform}=await import('/renderer/skeleton.mjs');
   const {drawPuppet}=await import('/renderer/puppet-art.mjs');
   const {HAND_GRASPS,insideContour}=await import('/renderer/grasp-binding.mjs');
-  const rig=await loadCharacter(),c=Object.assign(document.createElement('canvas'),{width:1200,height:1600}),ctx=c.getContext('2d');ctx.scale(2,2);
+  const rig=await loadLegacyCharacter(),c=Object.assign(document.createElement('canvas'),{width:1200,height:1600}),ctx=c.getContext('2d');ctx.scale(2,2);
   const sheet=Object.assign(document.createElement('canvas'),{width:1600,height:2400}),sc=sheet.getContext('2d');sc.fillStyle='#edf3ef';sc.fillRect(0,0,1600,2400);const checks=[];
   const close=Object.assign(document.createElement('canvas'),{width:1200,height:1100}),cc=close.getContext('2d'),closeCases=[['cake-enter',1.5],['cake',0],['cake',2.45],['tea',0]];cc.fillStyle='#edf3ef';cc.fillRect(0,0,1200,1100);
   const grasp=Object.assign(document.createElement('canvas'),{width:1200,height:550}),gc=grasp.getContext('2d');gc.fillStyle='#edf3ef';gc.fillRect(0,0,1200,550);

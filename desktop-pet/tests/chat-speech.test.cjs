@@ -99,6 +99,21 @@ test('valid WAV segments wait for matching ended acknowledgements before asking 
   assert.equal(child.killCount, 0, 'A clean exited worker is not killed again'); assert.deepEqual(f.claimed, [true, false]);
 });
 
+test('the pet receives one start and one end for actual chat audio, with the acknowledged clip emotion', t => {
+  const playback = [];
+  const f = fixture(t, {onPlayback: event => playback.push(event)});
+  f.controller.start('可以朗读的句子');
+  f.children[0].packet({ ...audio(), emotion:'sad' });
+  const [{token}] = f.played;
+  assert.deepEqual(playback, []);
+  assert.equal(f.controller.report({token:'expired', type:'started'}), false);
+  f.controller.report({token, type:'started'});
+  f.controller.report({token, type:'started'});
+  f.controller.stop();
+  assert.deepEqual(playback, [{active:true, token, emotion:'sad'}, {active:false, token}]);
+  assert.equal(f.controller.report({token, type:'ended'}), false);
+});
+
 test('stop terminates only its child, stops renderer audio, releases ownership, and ignores late packets and tokens', t => {
   const f = fixture(t); f.controller.start('旧回答'); const old = f.children[0]; old.packet(audio()); const token = f.played[0].token;
   f.controller.stop();

@@ -2,6 +2,13 @@ import {anatomicalArm,SHOULDER_ROOTS,handPoseAngle,angleDifference} from '../ren
 import {actionScene} from '../renderer/action-motion.mjs';
 import {createPetState,applyAction,advance} from '../renderer/state.mjs';
 import assert from 'node:assert/strict';
+import {auditSeatedMotion} from './audit-seated-motion.mjs';
+
+if (process.argv[2] === '--seated-baseline') {
+  console.log(JSON.stringify(await auditSeatedMotion({rendererDir:process.argv[3], verify:false}), null, 2));
+  process.exit(0);
+}
+
 const arm=(scene,key)=>{const side=key==='left'?'L':'R',weights=scene[key+'Grips']||{[scene[key+'Kind']]:1};const a=anatomicalArm(SHOULDER_ROOTS[side],scene[key],side,scene[key+'Depth'],Object.entries(weights).reduce((v,[kind,w])=>v+handPoseAngle(kind)*w,0));assert.ok(a.reachError<.002,JSON.stringify({side,target:scene[key],depth:scene[key+'Depth'],phase:scene.phase,reachError:a.reachError}));return a;};
 const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 function audit(label,states){
@@ -20,4 +27,7 @@ for(const entering of['cake','tea'])for(const at of[.2,.6,1.3])for(const next of
 }
 sorted.splice(0,sorted.length,...[...result].sort((a,b)=>b.maxPalmDegreesPerFrame-a.maxPalmDegreesPerFrame));
 for(const row of result){assert.ok(row.maxSupportTilt<5,JSON.stringify(row));assert.ok(row.maxPalmDegreesPerFrame<5,JSON.stringify(row));assert.ok(row.maxElbowPixelsPerFrame<6,JSON.stringify(row));assert.ok(row.minHandProjection>=20,JSON.stringify(row));}
-console.log(JSON.stringify({ok:true,framesPerSecond:120,actionSpeed:1,sequences:result.length,maxTilt:Math.max(...result.map(r=>r.maxSupportTilt)),worst:sorted.slice(0,12),results:result},null,2));
+const seated = await auditSeatedMotion();
+assert.ok(seated.maxSwitchDegrees < 1e-7, JSON.stringify(seated));
+assert.ok(seated.maxJointDegreesPerFrame < 7, JSON.stringify(seated));
+console.log(JSON.stringify({seated,ok:true,framesPerSecond:120,actionSpeed:1,sequences:result.length,maxTilt:Math.max(...result.map(r=>r.maxSupportTilt)),worst:sorted.slice(0,12),results:result},null,2));
