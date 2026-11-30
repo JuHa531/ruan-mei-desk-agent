@@ -85,6 +85,10 @@ class Regressions(unittest.TestCase):
         voice=[int(6000*math.sin(2*math.pi*220*i/16000)) for i in range(16000)]
         self.assertIsNone(tts.wav_quality_issue(wav(voice),'你好。'))
         self.assertEqual(tts.wav_quality_issue(b'broken','你好。'),'无效 WAV')
+        text = '你先把桌上的杯子收好。外面还有风，回头再开窗。'
+        self.assertIsNone(tts.wav_quality_issue(wav(voice * 9), text, chinese_speed=.84))
+        self.assertEqual(tts.wav_quality_issue(wav(voice * 24), text, chinese_speed=.84),
+                         '疑似异常拉长或卡读')
 
     def test_tts_http_retries_silent_result_and_rejects_repeated_failure(self):
         import math
