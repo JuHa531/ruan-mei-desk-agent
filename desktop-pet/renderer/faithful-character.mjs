@@ -2,6 +2,7 @@
 import {createMeshRig} from './mesh-rig.mjs';
 import {motionAmplitude,motionTime} from './motion-settings.mjs';
 import {createFacialLayers} from './facial-rig.mjs';
+import {expressionWeights} from './golden-face-bones.mjs';
 import {exposureSamples} from './motion-blur.mjs';
 import {BONE,drawSkeleton} from './skeleton.mjs';
 import {createCleanBody,createPuppetArt,puppetFrame,drawPuppet,puppetMotionPixels} from './puppet-art.mjs';
@@ -99,7 +100,8 @@ export function drawCharacter(ctx,rigs,state,settings={}){
 export function drawCharacterDecorations(ctx,_images,state,settings={}){
   const drift=Math.sin(motionTime(state,settings)) * 3 * motionAmplitude(settings);
   ctx.save();ctx.fillStyle='#59968f';ctx.font='italic 24px Georgia';
-  if(state.expression==='sleep')ctx.fillText('z z',125,115+drift);
-  if(state.expression==='dizzy'){ctx.font='25px Georgia';ctx.fillText('✧  ·  ✧',210,95+drift);}
+  const [sleep, , dizzy] = state.faceWeights || expressionWeights(state.expression);
+  if (sleep > 0) {ctx.globalAlpha = sleep;ctx.fillText('z z',125,115+drift);}
+  if (dizzy > 0) {ctx.globalAlpha = dizzy;ctx.font='25px Georgia';ctx.fillText('✧  ·  ✧',210,95+drift);}
   ctx.restore();
 }

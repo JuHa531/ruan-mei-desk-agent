@@ -547,6 +547,7 @@ else {
       sendAudio: packet => chatWindow.getWindow()?.webContents.send('chat:speech-audio', packet),
       stopAudio: packet => chatWindow.getWindow()?.webContents.send('chat:speech-stop', packet),
       claimAudio: value => voices?.setExternalSpeechBusy(value),
+      onPlayback: event => send('pet:speech', event),
       onChange: publishChat,
     });
     voices = createVoiceController({ BrowserWindow, screen, ipcMain, powerMonitor, root,
@@ -554,6 +555,7 @@ else {
       interactionAssetDirectory: path.join(root,'assets','interaction-voice'),
       userData: app.getPath('userData'), getCharacterBounds: () => characterBounds,
       getPreferences: () => preferences, isSmokeTest, isPackaged: app.isPackaged, quit: () => app.quit(), testHooks: voiceTestHooks,
+      onPlayback: event => send('pet:speech', event),
       publish: snapshot => {
         const environment = snapshot.environment;
         chatSpeech?.refreshPermission();

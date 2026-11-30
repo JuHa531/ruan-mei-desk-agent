@@ -4,7 +4,8 @@ const { EXPRESSION_KEYS, SKIN_KEYS, POSE_KEYS } = require('./host-policy.cjs');
 function settingsAction(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   if (value.type === 'reset') return { type: 'reset' };
-  const choices = { expression: EXPRESSION_KEYS, pose: POSE_KEYS, 'toggle-skin': SKIN_KEYS };
+  if (value.type === 'emotion' && value.id === null) return {type:'emotion', id:null};
+  const choices = { expression: EXPRESSION_KEYS, emotion: EXPRESSION_KEYS, pose: POSE_KEYS, 'toggle-skin': SKIN_KEYS };
   if (!Object.hasOwn(choices, value.type) || !Object.values(choices[value.type]).includes(value.id)) return null;
   return { type: value.type, id: value.id };
 }

@@ -37,7 +37,7 @@ function wavDuration(bytes) {
 function createChatSpeech({ root, projectRoot = 'D:\\MeiMei_AI', getProjectRoot = () => projectRoot,
   isEnabled = () => false, isWindowOpen = () => false, canSpeak = () => true, volume = () => .8,
   getBlockReason = () => canSpeak() ? null : '当前语音状态不允许朗读，请稍后重试。',
-  sendAudio = () => {}, stopAudio = () => {}, onChange = () => {}, claimAudio = () => {},
+  sendAudio = () => {}, stopAudio = () => {}, onChange = () => {}, claimAudio = () => {}, onPlayback = () => {},
   spawnImpl = spawn, exists = fs.existsSync, timeoutMs = 600000, idleTimeoutMs = 45000,
   maxCacheEntries = 8, maxCacheBytes = 24 * 1024 * 1024 }) {
   let active = null, worker = null, disposed = false, idleTimer = null, claimed = false, cacheBytes = 0;
@@ -71,7 +71,11 @@ function createChatSpeech({ root, projectRoot = 'D:\\MeiMei_AI', getProjectRoot 
   }
   function discardActive() {
     const job = active; active = null;
-    if (job) { clearTimeout(job.deadline); clearTimeout(job.audioTimer); stopAudio({ token: job.audioToken }); }
+    if (job) {
+      clearTimeout(job.deadline); clearTimeout(job.audioTimer);
+      if (job.audioStarted) onPlayback({active:false, token:job.audioToken});
+      stopAudio({ token: job.audioToken });
+    }
     claim(false);
   }
   function release() {
@@ -136,6 +140,7 @@ function createChatSpeech({ root, projectRoot = 'D:\\MeiMei_AI', getProjectRoot 
       else { job.clips = []; job.cacheable = false; }
     }
     job.audioToken = randomUUID();
+    job.emotion = emotion;
     job.audioTimer = setTimeout(() => fail('朗读播放未完成，已停止本次语音。'), (duration + 15) * 1000);
     status('playing', { messageId: job.messageId, emotion, cached: job.source === 'cache' });
     sendAudio({ token: job.audioToken, base64: packet.base64, mime: 'audio/wav', volume: volume(), messageId: job.messageId, emotion });
@@ -258,8 +263,16 @@ function createChatSpeech({ root, projectRoot = 'D:\\MeiMei_AI', getProjectRoot 
     const job = active;
     if (!job || !event || typeof event !== 'object' || !job.audioToken || event.token !== job.audioToken) return false;
     if (event.type === 'error') { fail('无法播放朗读音频，文字回答已保留。'); return true; }
-    if (event.type === 'started') return true;
+    if (event.type === 'started') {
+      if (!job.audioStarted) {
+        job.audioStarted = true;
+        onPlayback({active:true, token:job.audioToken, emotion:job.emotion});
+      }
+      return true;
+    }
     if (event.type !== 'ended') return false;
+    if (job.audioStarted) onPlayback({active:false, token:job.audioToken});
+    job.audioStarted = false;
     clearTimeout(job.audioTimer); job.audioTimer = null; job.audioToken = null;
     if (job.source === 'cache') {
       job.index++;

@@ -1,6 +1,7 @@
 /** Hand targets and attached props in neutral artwork coordinates. */
 import {relaxedRest,dessertScene,coffeeScene,enterDessert,enterCoffee,exitMeal} from './daily-actions.mjs';
-import {SHOW_PROFILE,showSettled,showEnter,showExit} from './golden-show-motion.mjs';
+import {SHOW_PROFILE,showSettled,showHeadPose,showScene,showTransition} from './golden-show-motion.mjs';
+import {COFFEE_POSE} from './coffee-pose-config.mjs';
 export const ACTIONS=['idle','cake','tea'];
 export const clamp=v=>Math.max(0,Math.min(1,v));
 export const ease=v=>{v=clamp(v);return v*v*v*(v*(v*6-15)+10);};
@@ -24,7 +25,6 @@ function blendHands(a,b,t){return{...b,left:point(a.left,b.left,t),right:point(a
 function grips(from,to,t){const r={};for(const k of new Set([...Object.keys(from),...Object.keys(to)])){const v=(from[k]||0)*(1-t)+(to[k]||0)*t;if(v>1e-9)r[k]=v;}return r;}
 /** Incoming props have explicit spatial trajectories; body art never switches. */
 export function enterAction(id,age,from,settings={}){
- if(from.showProfile===SHOW_PROFILE||settings.characterProfile===SHOW_PROFILE)return showEnter(id,age,from,settings);
  const end=settledAction(id,0,settings),u=Math.max(0,age),d=durations[id]||.9;
  let s=blendHands(from,end,ramp(u,0,d));
  if(id==='cake'){
@@ -36,7 +36,6 @@ export function enterAction(id,age,from,settings={}){
  s.leftGrips=grips(from.leftGrips||{[from.leftKind]:1},{[s.leftKind]:1},leftBlend);s.rightGrips=grips(from.rightGrips||{[from.rightKind]:1},{[s.rightKind]:1},rightBlend);return s;
 }
 function exitAction(from,age){
- if(from.showProfile===SHOW_PROFILE)return showExit(from,age);
  if(from.prop)return exitMeal(from,age);
  const duration=.9,r=ramp(age,0,duration),s=blendHands(from,idle(0,false),r);
  s.leftKind=from.leftKind;s.rightKind=from.rightKind;
@@ -45,19 +44,60 @@ function exitAction(from,age){
  s.bite=from.bite?{...from.bite,opacity:from.bite.opacity*(1-ramp(age,0,.25))}:null;s.mouthOpen=from.mouthOpen*(1-ramp(age,0,.3));s.chew=from.chew*(1-ramp(age,0,.3));
  return s;
 }
-export function actionScene(state,time=actionClock(state),settings={}){
- const m=state.poseMotion,opts={idleActions:settings.hairMotion!==false,characterProfile:state.characterProfile||settings.characterProfile};
- if(!m)return settledAction(state.pose||'idle',Math.max(0,time-(state.actionStartedAt||0)),opts);
- const age=Math.max(0,time-m.startedAt);if(age<m.exitDuration)return exitAction(m.from,age);
- const start=m.exitDuration?exitAction(m.from,m.exitDuration):m.from,enterAge=age-m.exitDuration;
- return enterAge<m.entryDuration?enterAction(m.to,enterAge,start,opts):settledAction(m.to,enterAge-m.entryDuration,opts);
+const paintedScenes = new WeakMap();
+
+/** Save the latest pose actually painted by the live renderer. */
+export function rememberPaintedScene(state, scene) {
+ if (scene?.showProfile === SHOW_PROFILE) paintedScenes.set(state, scene);
 }
-export function startAction(state,id,settings={}){
- if(!ACTIONS.includes(id)||state.pose===id)return false;
- const now=actionClock(state),from=actionScene(state,now,settings),exitDuration=from.prop?.opacity>.001?1.4:0;
- state.pose=id;const entryDuration=durations[id];
- state.poseMotion=settings.poseTransition===false?null:{from,to:id,startedAt:now,exitDuration,entryDuration,duration:exitDuration+entryDuration};
- state.actionStartedAt=now+(state.poseMotion?.duration||0);return true;
+
+export function transitionAge(state, time = actionClock(state)) {
+ const motion = state.poseMotion;
+ return motion.wallTime ? (state.time || 0) - motion.startedAt - (state.poseDelay || 0) : time - motion.startedAt;
+}
+
+export function actionScene(state, time = actionClock(state), settings = {}) {
+ const motion = state.poseMotion;
+ const opts = {idleActions:settings.hairMotion !== false, characterProfile:state.characterProfile || settings.characterProfile};
+ const id = state.pose || 'idle';
+ if (opts.characterProfile === SHOW_PROFILE) {
+  const {head} = showHeadPose(state, settings);
+  if (!motion) return showScene(id, Math.max(0, time - (state.actionStartedAt || 0)), opts, head);
+  const age = transitionAge(state, time);
+  const end = showScene(motion.to, Math.max(0, age - motion.duration) * actionSpeed(settings), opts, head);
+  return showTransition(motion.from, end, age / motion.duration);
+ }
+ if (!motion) return settledAction(id, Math.max(0, time - (state.actionStartedAt || 0)), opts);
+ const age = Math.max(0, transitionAge(state, time));
+ if (age < motion.exitDuration) return exitAction(motion.from, age);
+ const start = motion.exitDuration ? exitAction(motion.from, motion.exitDuration) : motion.from;
+ const enterAge = age - motion.exitDuration;
+ return enterAge < motion.entryDuration ? enterAction(motion.to, enterAge, start, opts) :
+  settledAction(motion.to, enterAge - motion.entryDuration, opts);
+}
+
+export function startAction(state, id, settings = {}) {
+ if (!ACTIONS.includes(id) || state.pose === id) return false;
+ const now = actionClock(state);
+ if ((state.characterProfile || settings.characterProfile) === SHOW_PROFILE) {
+  const from = paintedScenes.get(state) || actionScene(state, now, settings);
+  const holding = from.prop?.opacity > 0 || from.fork?.opacity > 0;
+  const idle = id === 'idle' || (state.pose === 'idle' && !holding);
+  const cupToCake = from.prop?.kind === 'cup' && id === 'cake' && holding;
+  const duration = (idle ? .60 : cupToCake ? COFFEE_POSE.cupToCakeDuration : .50) - (settings.poseTransition === false ? .05 : 0);
+  state.poseMotion = {from, to:id, startedAt:state.time || 0, duration, wallTime:true};
+  state.poseDelay = 0;
+  state.pose = id;
+  state.actionStartedAt = now;
+  return true;
+ }
+ const from = actionScene(state, now, settings), exitDuration = from.prop?.opacity > .001 ? 1.4 : 0;
+ state.pose = id;
+ const entryDuration = durations[id];
+ state.poseMotion = settings.poseTransition === false ? null :
+  {from, to:id, startedAt:now, exitDuration, entryDuration, duration:exitDuration + entryDuration};
+ state.actionStartedAt = now + (state.poseMotion?.duration || 0);
+ return true;
 }
 /** Two-bone IK keeps bind lengths fixed, clamping unreachable hand targets. */
 export function solveArm(root,target,bend=1,upper=150,lower=165){

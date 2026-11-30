@@ -1,7 +1,7 @@
 /** Action selection: one body with moving limbs, rather than full-sprite handoff. */
-import {ACTIONS,actionClock,startAction} from './action-motion.mjs';
+import {ACTIONS,startAction,transitionAge} from './action-motion.mjs';
 export const POSE_IDS=ACTIONS;
-export const poseIsChanging=s=>!!s.poseMotion&&actionClock(s)<s.poseMotion.startedAt+s.poseMotion.duration;
+export const poseIsChanging=s=>!!s.poseMotion&&transitionAge(s)<s.poseMotion.duration;
 export const changePose=startAction;
 export const dominantPose=()=> 'idle';
 export const poseSources=()=>['idle'];

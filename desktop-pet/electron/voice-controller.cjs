@@ -26,7 +26,7 @@ function sanitizeVoiceSettings(patch, previous = DEFAULT_VOICE_SETTINGS) {
 }
 
 function createVoiceController({ BrowserWindow, screen, ipcMain, powerMonitor, root, assetDirectory, interactionAssetDirectory, userData,
-  getCharacterBounds, getPreferences, publish = () => {}, isSmokeTest = false, isPackaged = false, quit, testHooks }) {
+  getCharacterBounds, getPreferences, publish = () => {}, onPlayback = () => {}, isSmokeTest = false, isPackaged = false, quit, testHooks }) {
   const assets = loadVoiceAssets(root, assetDirectory);
   const interactionAssets = loadInteractionAssets(root, interactionAssetDirectory);
   const file = path.join(userData, 'voice-state.json');
@@ -55,8 +55,9 @@ function createVoiceController({ BrowserWindow, screen, ipcMain, powerMonitor, r
   }
   const speech = createSpeechWindow({ BrowserWindow, screen, ipcMain, root, getCharacterBounds, getPreferences, isSmokeTest, isPackaged,
     onStarted(event) {
-      if (disposed || pending?.token !== event.token) return;
+      if (disposed || pending?.token !== event.token || pending.started) return;
       pending.started = true;
+      if (!pending.textOnly) onPlayback({active:true, token:event.token});
       if (pending.candidate && (event.kind === 'automatic' || event.kind === 'farewell')) {
         engine.commit(pending.candidate, Date.now()); persist();
       }
@@ -67,6 +68,7 @@ function createVoiceController({ BrowserWindow, screen, ipcMain, powerMonitor, r
       if (disposed || pending?.token !== event.token) return;
       const previous = pending;
       if (!previous.textOnly) {
+        if (previous.started) onPlayback({active:false, token:event.token});
         lastPlaybackEndedAt = Date.now();
         lastAudioKind = previous.kind;
         audioQuietUntil = lastPlaybackEndedAt + SPEECH_GAP_MS;

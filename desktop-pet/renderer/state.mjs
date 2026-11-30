@@ -1,9 +1,9 @@
 /** @fileoverview Independent face, pose and skin selections plus time-based animation. */
 import { motionAmplitude, motionSpeed, motionTime } from './motion-settings.mjs';
 import {blinkClosure,BLINK_DURATION,facialTarget} from './facial-rig.mjs';
-import {changePose,transitionBlink} from './pose-transition.mjs';
-import {actionClock,actionSpeed} from './action-motion.mjs';
-import {advanceFace} from './golden-face-bones.mjs';
+import {changePose,poseIsChanging,transitionBlink} from './pose-transition.mjs';
+import {actionClock,actionSpeed,transitionAge} from './action-motion.mjs';
+import {advanceFace,EXPRESSION_SECONDS} from './golden-face-bones.mjs';
 export const EXPRESSIONS = [
   ['blush', '害羞', '1', '♡'], ['angry', '生气', '2', '╬'],
   ['sleep', '睡觉', '3', '☾'], ['surprise', '震惊', '4', '!'],
@@ -50,6 +50,74 @@ export function applyAction(state, action, settings={}) {
   return state;
 }
 
+const MOTION_PRIORITY = {idle:0, speech:1, emotion:1, manual:2, click:3, drag:4};
+const DEBOUNCE_SECONDS = {manual:.22, emotion:.08};
+
+export function createMotionRequests(state, {settings = () => ({}), onChange = () => {}} = {}) {
+  let active = null, pending = null;
+
+  function finish() {
+    const request = active;
+    active = null;
+    if (request?.temporary && state.expression !== request.previousExpression) {
+      state.expression = request.previousExpression;
+      onChange();
+    }
+  }
+
+  function canStart(request) {
+    return !active || MOTION_PRIORITY[request.source] >= MOTION_PRIORITY[active.source];
+  }
+
+  function tick(now) {
+    if (active && now >= active.until && !(active.source === 'manual' && poseIsChanging(state))) finish();
+    if (!pending || now < pending.readyAt || !canStart(pending)) return false;
+
+    const request = pending;
+    pending = null;
+    const previousExpression = active?.temporary ? active.previousExpression : state.expression;
+    active = null;
+    if (request.action) {
+      if (state.expression !== previousExpression) state.expression = previousExpression;
+      applyAction(state, request.action, settings());
+    } else {
+      changePose(state, 'idle', settings());
+      state.expression = request.expression ?? null;
+    }
+    active = {
+      source:request.source, token:request.token, previousExpression,
+      temporary:request.source === 'drag' || request.source === 'click' || request.source === 'speech',
+      until:now + (request.duration ?? EXPRESSION_SECONDS),
+    };
+    onChange(request);
+    return true;
+  }
+
+  function submit(request, now) {
+    if (!Object.hasOwn(MOTION_PRIORITY, request.source)) return false;
+    if (request.source === 'manual' && request.action?.type === 'toggle-skin') {
+      applyAction(state, request.action, settings());
+      onChange(request);
+      return true;
+    }
+    if (pending && canStart(pending) && MOTION_PRIORITY[pending.source] > MOTION_PRIORITY[request.source]) {
+      // A lower-priority event cannot replace a request already waiting to start.
+      return tick(now);
+    }
+    pending = {...request, readyAt:now + (DEBOUNCE_SECONDS[request.source] || 0)};
+    return tick(now);
+  }
+
+  function end(source, now, token) {
+    const matches = request => request?.source === source && (token === undefined || request.token === token);
+    if (matches(pending)) pending = null;
+    if (matches(active)) finish();
+    tick(now);
+  }
+
+  return {submit, tick, end, snapshot:() => ({active:active?.source ?? null, pending:pending?.source ?? null})};
+}
+
 /** Numeric keys select faces; F keys select skins / poses after the Space prefix. */
 export function actionForKey(code) {
   if (typeof code !== 'string') return null;
@@ -80,7 +148,10 @@ export function advance(state, elapsed, settings = {}) {
   state.time += dt;
   state.actionTime=actionClock(state)+dt*actionSpeed(settings);
   state.actionAge += dt;
-  advanceFace(state,dt);
+  // A dropped paint must not skip across the middle of a short transition.
+  const transitionStep = Math.min(dt, 1 / 30);
+  if (state.poseMotion?.wallTime) state.poseDelay = (state.poseDelay || 0) + dt - transitionStep;
+  advanceFace(state,transitionStep);
   // The former exponential filter took roughly 256 ms to reach 90% of a new
   // target. Direct sampling responds on the next frame, including reversals.
   state.gaze.x = settings.eyeTracking === false ? 0 : gazeCoordinate(state.target.x);
@@ -89,9 +160,6 @@ export function advance(state, elapsed, settings = {}) {
   state.head??={x:0,y:0};
   const headBlend=1-Math.exp(-dt*7);
   for(const axis of ['x','y'])state.head[axis]+=((settings.headTracking===false||settings.eyeTracking===false?0:state.gaze[axis])-state.head[axis])*headBlend;
-  const facial=facialTarget(state.expression),blend=1-Math.exp(-dt*16);
-  state.facial??=facialTarget(null);
-  for(let i=0;i<facial.length;i++)state.facial[i]+=(facial[i]-state.facial[i])*blend;
   const targetHair = Math.sin(state.motionTime * 1.05) * 0.032 * motionAmplitude(settings);
   // Substep the spring rather than slowing every animation clock for stability.
   for(let remaining=dt;remaining>1e-9;){const step=Math.min(remaining,.02);state.hairVelocity+=((targetHair-state.hair)*65-state.hairVelocity*9)*step;state.hair+=state.hairVelocity*step;remaining-=step;}
@@ -106,7 +174,11 @@ export function advance(state, elapsed, settings = {}) {
       state.nextBlink = state.time + 3.2 + Math.sin(state.time * 3.4) * 1.3;
     }
   }
-  if(state.poseMotion&&(settings.poseTransition===false||state.actionTime>=state.poseMotion.startedAt+state.poseMotion.duration))state.poseMotion=null;
+  const motion = state.poseMotion;
+  if (motion && (transitionAge(state) >= motion.duration || (!motion.wallTime && settings.poseTransition === false))) {
+    if (motion.wallTime) state.actionStartedAt = state.actionTime - (transitionAge(state) - motion.duration) * actionSpeed(settings);
+    state.poseMotion = null;
+  }
   state.blink=Math.max(state.blink,transitionBlink(state));
   return state;
 }

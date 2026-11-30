@@ -1,7 +1,8 @@
 /** Desktop IPC, tray-selected appearance, native dragging and right-button wheel zoom. */
-import { EXPRESSIONS, POSES, createPetState, applyAction, actionForKey, advance } from './state.mjs';
+import { EXPRESSIONS, POSES, createPetState, createMotionRequests, actionForKey, advance } from './state.mjs';
 import { loadCharacter, warmCharacterPoses, drawCharacter, drawCharacterDecorations, composeCharacterFrame, RIG } from './faithful-character.mjs';
 import {poseIsChanging,dominantPose} from './pose-transition.mjs';
+import {rememberPaintedScene} from './action-motion.mjs';
 import {pickPuppet} from './puppet-art.mjs';
 import {pickShow} from './golden-show-rig.mjs';
 import {SHOW_PROFILE} from './golden-show-motion.mjs';
@@ -10,7 +11,7 @@ import { createCharacterHitRegion, prepareCharacterHitRegions, withKeyCloudRegio
 import { characterView, canvasBacking } from './viewport.mjs';
 import { createKeyDisplay, drawKeyCloud, KEY_EFFECT_BOUNDS } from './key-cloud.mjs';
 import { sourceAtPointer, partAtSource } from './body-regions.mjs';
-import { createInteractions, createExpressionReaction } from './interactions.mjs';
+import { createInteractions, INTERACTION_LIMITS } from './interactions.mjs';
 
 const desktop = window.ruanmeiDesktop;
 const state = createPetState();
@@ -27,21 +28,30 @@ let spaceHeld = false, restoringAppearance = Boolean(desktop);
 let settingsEpoch = 0, viewportEpoch = 0, settingsWrite = 0;
 let zoomSteps = 0, zoomAnchor = null, zoomScheduled = false, zoomBusy = false;
 let updateCanvas = () => {};
-const pendingActions = [];
+let pendingAction = null;
 const keyDisplay=createKeyDisplay();
 let keyCloudVisible=false;
 let lastShapeAt=0,lastShapeSignature='';
-const expressionReaction = createExpressionReaction(state, { onChange: syncAppearance, now: () => performance.now() });
+const actionNow = () => performance.now() / 1000;
+const motionRequests = createMotionRequests(state, {settings:() => settings, onChange(request) {
+  syncAppearance();
+  const action = request?.action;
+  if (action?.type === 'toggle-skin' || action?.type === 'reset') {
+    void updateSettings({cat:state.cat, glasses:state.glasses});
+  }
+  if (request?.reaction) void Promise.resolve(desktop?.interact?.(request.reaction)).catch(console.error);
+}});
 const interactions = createInteractions({ now: () => performance.now(),
-  canReact: time => { expressionReaction.tick(time); return !expressionReaction.snapshot(); }, onReaction(reaction) {
-  if (restoringAppearance || settings.clickThrough || settings.interactionsEnabled === false) return;
-  expressionReaction.react(reaction.expression, reaction.duration);
-  void Promise.resolve(desktop?.interact?.(reaction.type)).catch(console.error);
-} });
+  canReact: () => motionRequests.snapshot().active !== 'click', onReaction(reaction) {
+    if (restoringAppearance || settings.clickThrough || settings.interactionsEnabled === false) return;
+    motionRequests.submit({source:'click', expression:reaction.expression, duration:reaction.duration / 1000,
+      reaction:reaction.type}, actionNow());
+  }
+});
 let pickSource = null, pickSourceKey = null, paintedOverlay = null, overlayPixel = null;
 function overlayAtPointer(x,y) {
   const frame=paintedOverlay;
-  if(!frame||(!frame.display&&!['sleep','dizzy'].includes(frame.state.expression)))return false;
+  if(!frame||(!frame.display&&!frame.state.faceWeights?.[0]&&!frame.state.faceWeights?.[2]&&!['sleep','dizzy'].includes(frame.state.expression)))return false;
   const logicalX=(x-frame.view.x)/frame.view.scale,logicalY=(y-frame.view.y)/frame.view.scale;
   if(!Number.isFinite(logicalX)||!Number.isFinite(logicalY))return false;
   if(!overlayPixel){overlayPixel=document.createElement('canvas');overlayPixel.width=overlayPixel.height=1;}
@@ -122,8 +132,8 @@ function receiveViewport(next) {
 function receiveSettings(snapshot, includeViewport = true) {
   if (snapshot?.settings) { settings = {...snapshot.settings}; settingsEpoch++; }
   if(settings.keyDisplay===false){keyDisplay.clear();keyCloudVisible=false;}
-  if(settings.interactionsEnabled===false){interactions.reset();expressionReaction.cancel({restore:true});}
-  else if(settings.clickThrough){interactions.cancel();expressionReaction.cancel({restore:true});}
+  if(settings.interactionsEnabled===false){interactions.reset();motionRequests.end('click', actionNow());}
+  else if(settings.clickThrough){interactions.cancel();motionRequests.end('click', actionNow());}
   hotkeys = snapshot?.hotkeys ?? hotkeys;
   if (includeViewport && snapshot?.viewport) receiveViewport(snapshot.viewport);
   redrawRequested = true; scheduleHitRegion();
@@ -139,11 +149,31 @@ async function updateSettings(patch) {
   } catch (error) { console.error('Could not save preferences:', error); }
 }
 function act(action) {
-  if (!action || !['expression','pose','toggle-skin','reset'].includes(action.type)) return;
-  if (restoringAppearance) { pendingActions.push(action); return; }
-  interactions.cancel(); expressionReaction.cancel({restore:true});
-  applyAction(state, action, settings); syncAppearance();
-  if (action.type === 'toggle-skin' || action.type === 'reset') void updateSettings({cat:state.cat, glasses:state.glasses});
+  if (!action || !['expression', 'pose', 'toggle-skin', 'reset', 'emotion'].includes(action.type)) return;
+  if (restoringAppearance) { pendingAction = action; return; }
+  if (action.type === 'emotion') {
+    if (action.id === null || EXPRESSIONS.some(item => item.id === action.id)) {
+      motionRequests.submit({source:'emotion', expression:action.id}, actionNow());
+    }
+    return;
+  }
+  if (!['pose', 'expression'].includes(action.type) ||
+    (action.type === 'pose' ? POSES : EXPRESSIONS).some(item => item.id === action.id)) {
+    motionRequests.submit({source:'manual', action}, actionNow());
+  }
+}
+
+const speechExpressions = {
+  happy:'smile', sad:'cry', caring:'heart', moved:'heart', playful:'wink',
+  affectionate:'blush', teasing:'wink', serious:null, surprised:'surprise', neutral:null,
+};
+function receiveSpeech(event) {
+  if (event?.active) {
+    const expression = Object.hasOwn(speechExpressions, event.emotion) ? speechExpressions[event.emotion] : null;
+    motionRequests.submit({source:'speech', expression, token:event.token, duration:Infinity}, actionNow());
+  } else if (event?.token) {
+    motionRequests.end('speech', actionNow(), event.token);
+  }
 }
 
 function queueZoom() {
@@ -182,6 +212,7 @@ function samplePointer(event) {
   // Native dragging can keep local coordinates stationary. Track screen travel
   // during a press so a drag away and back never becomes a poke on release.
   if (dragging && Number.isFinite(event.x) && Number.isFinite(event.y)) {
+    trackDrag(event.x, event.y);
     interactions.sample({x:-1,y:-1,screenX:event.x,screenY:event.y,buttons:1,now:performance.now(),blocked:settings.clickThrough||settings.interactionsEnabled===false});
   }
 }
@@ -189,6 +220,7 @@ canvas.addEventListener('pointermove', event => {
   const samples = event.getCoalescedEvents?.();
   const latest = samples?.length ? samples[samples.length-1] : event;
   samplePointer({localX:latest.clientX,localY:latest.clientY,width:innerWidth,height:innerHeight,sampledAt:performance.timeOrigin+latest.timeStamp});
+  trackDrag(latest.screenX, latest.screenY);
   interactions.sample(interactionPoint(latest));
 });
 canvas.addEventListener('pointerleave', () => { if (!dragging) interactions.sample({x:-1,y:-1,buttons:0,now:performance.now()}); });
@@ -196,16 +228,28 @@ canvas.addEventListener('pointerdown', event => {
   if (event.button === 2) { interactions.cancel(); rightPointer = event.pointerId; canvas.setPointerCapture(event.pointerId); return; }
   if (event.button !== 0) return;
   interactions.pointerDown(interactionPoint(event,true));
-  dragging = {pointerId:event.pointerId}; pauseDragRendering(true);
+  dragging = {pointerId:event.pointerId, x:event.screenX, y:event.screenY, moved:false};
+  pauseDragRendering(true);
   canvas.setPointerCapture(event.pointerId); desktop?.dragStart();
 });
+function trackDrag(x, y) {
+  if (!dragging || dragging.moved || Math.hypot(x - dragging.x, y - dragging.y) <= INTERACTION_LIMITS.clickDistance ||
+      !Number.isFinite(x) || !Number.isFinite(y)) return;
+  dragging.moved = true;
+  motionRequests.submit({source:'drag', duration:Infinity}, actionNow());
+}
 function endDrag() {
   if (dragging) desktop?.dragEnd();
   dragging = null; pauseDragRendering(false);
+  motionRequests.end('drag', actionNow());
 }
 canvas.addEventListener('pointerup', event => {
   if (event.button === 2) rightPointer = null;
-  if (event.button === 0) { interactions.pointerUp(interactionPoint(event)); endDrag(); }
+  if (event.button === 0) {
+    trackDrag(event.screenX, event.screenY);
+    interactions.pointerUp(interactionPoint(event));
+    endDrag();
+  }
   if (!dragging && rightPointer === null && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointercancel', () => { interactions.cancel(); rightPointer = null; zoomSteps = 0; endDrag(); });
@@ -233,7 +277,14 @@ window.addEventListener('blur', () => {interactions.cancel();spaceHeld=false;rig
 
 if (desktop) {
   desktop.onPointer(samplePointer);
-  desktop.onDragState?.(active => pauseDragRendering(active));
+  desktop.onDragState?.(active => {
+    pauseDragRendering(active);
+    if (!active) {
+      dragging = null;
+      motionRequests.end('drag', actionNow());
+    }
+  });
+  desktop.onSpeech?.(receiveSpeech);
   desktop.onAction(act);
   desktop.onViewport?.(receiveViewport);
   desktop.onSettings(receiveSettings);
@@ -243,7 +294,7 @@ if (desktop) {
   if (epoch === settingsEpoch) receiveSettings(snapshot, viewEpoch === viewportEpoch);
   state.cat = settings.cat === true; state.glasses = settings.glasses === true;
   restoringAppearance = false;
-  for (const action of pendingActions.splice(0)) act(action);
+  if (pendingAction) { act(pendingAction); pendingAction = null; }
 }
 syncAppearance();
 
@@ -282,7 +333,7 @@ try {
       clearCanvasBeforePaint=false;
       ctx.setTransform(rx*view.scale,0,0,ry*view.scale,rx*view.x,ry*view.y);
       ctx.clearRect(-KEY_EFFECT_BOUNDS.left,0,KEY_EFFECT_BOUNDS.left,800);
-      drawCharacter(ctx,atlas,state,settings);drawKeyCloud(ctx,display,{pose:state.pose});return;
+      drawCharacter(ctx,atlas,state,settings);rememberPaintedScene(state, atlas.lastFrame?.scene);drawKeyCloud(ctx,display,{pose:state.pose});return;
     }
     // Keep all drawing coordinates small even at extreme zoom. Rasterize the
     // existing rig at a fixed resolution, then sample only its visible portion.
@@ -295,6 +346,7 @@ try {
     }
     clippedSource.getContext('2d').clearRect(-KEY_EFFECT_BOUNDS.left,0,KEY_EFFECT_BOUNDS.left,800);
     drawCharacter(clippedSource.getContext('2d'),atlas,state,settings);
+    rememberPaintedScene(state, atlas.lastFrame?.scene);
     drawKeyCloud(clippedSource.getContext('2d'),display,{pose:state.pose});
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
     clearCanvasBeforePaint=false;
@@ -311,10 +363,10 @@ try {
   let previous = performance.now();
   function frame(now) {
     const elapsed = (now-previous)/1000; previous = now;
-    expressionReaction.tick(now);
+    motionRequests.tick(now / 1000);
     const display=settings.keyDisplay===false?null:keyDisplay.snapshot(now);
     if(keyCloudVisible!==Boolean(display)){keyCloudVisible=Boolean(display);redrawRequested=true;scheduleHitRegion();}
-    if (!dragRenderPaused || redrawRequested || settings.motionBlur!==false) {
+    if (!dragRenderPaused || redrawRequested || settings.motionBlur!==false || poseIsChanging(state) || state.faceMotion) {
       const wasChanging=poseIsChanging(state);advance(state,elapsed,settings);
       if(wasChanging!==poseIsChanging(state))scheduleHitRegion();
       paintCharacter(display); redrawRequested = false;
@@ -328,6 +380,7 @@ try {
     rendering:{mode:atlas.renderer.mode,bones:atlas.renderer.boneCount,eyeTracking:atlas.renderer.eyeTrackingAvailable,assetsReady:atlas.assetsReady},
     snapshot:() => JSON.parse(JSON.stringify(state)),
     settings:() => ({...settings}),
+    motionRequests:() => motionRequests.snapshot(),
     viewport:() => viewport ? {...viewport} : null,
     partAt:(x,y)=>partAtPointer(x,y),
     keyDisplay:()=>keyDisplay.snapshot(performance.now()),

@@ -84,7 +84,7 @@ const toggles = [
   ['#eye-toggle', 'eyeTracking', '目光跟随鼠标', '双眼先看向鼠标，头部与颈部随后轻微跟随。'],
   ['#head-toggle', 'headTracking', '头颈跟随', '头部与颈部关节小幅旋转；肩胸保持稳定，关闭后保留眼睛跟随。'],
   ['#skeleton-toggle','skeletonPreview','骨骼预览','显示关节与连接线，方便观察头颈、四肢和发束的运动。'],
-  ['#pose-transition-toggle','poseTransition','拿取与收回动作','伸手拿点心、变出杯子、放回道具，连续完成整套动作。'],
+  ['#pose-transition-toggle','poseTransition','完整动作过渡','为拿取与放回道具留出更多时间。关闭后缩短过渡，手和道具仍连续移动。'],
   ['#blur-toggle', 'motionBlur', '运动模糊', '运动时使用短曝光采样，停下后保持清晰。'],
   ['#motion-toggle', 'hairMotion', '骨骼与日常待机动作', '身体和手部轻摆，吃点心、喝茶时定期吃一口或抿一口。'],
   ['#key-toggle', 'keyDisplay', '按键云朵', '只显示最近输入的一个字符，约一秒后消失。'],

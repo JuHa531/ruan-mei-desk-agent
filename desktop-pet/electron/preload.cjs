@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('ruanmeiDesktop', Object.freeze({
   getState: () => ipcRenderer.invoke('pet:get-state'),
   onPointer: (callback) => subscribe('pet:pointer', callback),
   onDragState: (callback) => subscribe('pet:drag-state', callback),
+  onSpeech: (callback) => subscribe('pet:speech', callback),
   onAction: (callback) => subscribe('pet:action', callback),
   onTypedKey: (callback) => subscribe('pet:typed-key', callback),
   onSettings: (callback) => subscribe('pet:settings', callback),

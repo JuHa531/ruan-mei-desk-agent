@@ -1,20 +1,22 @@
 import {paintFaceBones,FACE_BONES} from './golden-face-bones.mjs';
 /** Layered seated rig. Drawing, alpha picking and native shapes share these transforms. */
-import {anatomicalArm} from './arm-kinematics.mjs';
 import {armSurface,createArmSkinRenderer,armHitPoint,skinArmPoint} from './arm-skin.mjs';
 import {multiply,transform} from './skeleton.mjs';
 import {actionScene,actionClock} from './action-motion.mjs';
 import {exposureSamples} from './motion-blur.mjs';
-import {SHOW_PROFILE,SHOW_MOUTH,SHOW_CUP_RIM,showAttachment} from './golden-show-motion.mjs';
-const W=1090,H=1443,S=.65;
+import {SHOW_PROFILE,SHOW_MOUTH,showHeadPose} from './golden-show-motion.mjs';
+import {COFFEE_POSE} from './coffee-pose-config.mjs';
+import {sampleSeatedArms} from './coffee-motion.mjs';
+const W=1090,H=1443;
 export const SHOW_BONES=Object.freeze([
  ['hips',-1,[563,1050]],['spine',0,[563,854]],['neck',1,[563,790]],['head',2,[563,750]],
  ['upper-arm-left',1,[471,879]],['forearm-left',4,null],['hand-left',5,null],
  ['upper-arm-right',1,[657,879]],['forearm-right',7,null],['hand-right',8,null],
  ['seated-leg-front',0,[638,1120]],['seated-leg-back',0,[590,1110]],
 ].map(([name,parent,pivot],id)=>Object.freeze({id,name,parent,pivot})));
+const coffeeBones=SHOW_BONES.map(bone=>bone.id===4||bone.id===7
+ ? {...bone,pivot:COFFEE_POSE.shoulders[bone.id===4?0:1]} : bone);
 const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-const rotation=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return[c,s,-s,c,p[0]-c*p[0]+s*p[1],p[1]-s*p[0]-c*p[1]];};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const inverse=(m,x,y)=>{const d=m[0]*m[3]-m[1]*m[2],px=x-m[4],py=y-m[5];return[(m[3]*px-m[2]*py)/d,(-m[1]*px+m[0]*py)/d];};
 const spriteMatrix=(src,dst,scale,angle=0)=>{const c=Math.cos(angle)*scale,s=Math.sin(angle)*scale;return[c,s,-s,c,dst[0]-c*src[0]+s*src[1],dst[1]-s*src[0]-c*src[1]];};
@@ -28,7 +30,7 @@ function part(image,rect,extra={}){const[x,y,w,h]=rect,c=make(w,h),ctx=c.getCont
  return{image:c,data:rgba.data,rows,...extra};}
 // Paint in sleeve-local coordinates so the hair and raised forearms keep
 // their usual occlusion. Positive local X points inward on both shoulders.
-function paintSleeveOrnaments(ctx,leftSleeve,includeTails){
+function paintSleeveOrnaments(ctx,leftSleeve,includeTails,tailsOnly=false){
  for(const [x,y,side,angle] of [[143,159,1,.025],[322,159,-1,-.025]]){
   ctx.save();ctx.translate(x,y);ctx.scale(side,1);ctx.rotate(angle);
   const patch=(path,fill,ink,width=1.4)=>{
@@ -53,6 +55,7 @@ function paintSleeveOrnaments(ctx,leftSleeve,includeTails){
    patch('M -17 50 L -9 54 L -8 51 L -16 47 Z','#f4a4b6');
    ctx.restore();
   }
+  if(tailsOnly){ctx.restore();continue;}
   patch('M 0 9 C 8 5 17 11 16 16 C 15 20 10 20 7 17 Q 12 18 12 15 C 10 11 5 12 3 15 Q -1 20 -9 20 Q -3 17 0 9 Z','#ddcbbf');
   patch('M -1 -3 C -8 -10 -16 -2 -13 5 C -11 12 -2 10 2 4 Z','#347b8a','#223d49',2.4);
   patch('M -4 3 C -7 -4 0 -11 7 -9 C 14 -7 13 0 9 5 C 5 10 -2 10 -4 3 Z','#348da0','#223d49',2.4);
@@ -95,8 +98,56 @@ export async function loadShowRig(){const image=new Image();image.src=new URL('.
  sleeveCaps.addPath(new Path2D('M278 120 L300 110 Q316 144 345 175 Q338 187 319 184 Q315 194 306 196 L297 201 L284 197 L272 183 L272 138 Z'));
  sleeveCtx.clip(sleeveCaps);sleeveCtx.drawImage(parts.body.image,0,0);sleeveCtx.restore();
  paintSleeveOrnaments(sleeveCtx,leftSleeve,false);
+ const undecoratedBody=parts.body.image;
  paintSleeveOrnaments(bodyCtx,leftSleeve,true);
  parts.body=part(bodyCanvas,[0,0,460,512]);
+ const coffeeCaps=[
+  new Path2D('M124 176 Q138 161 149 139 Q158 112 180 98 Q183 106 179 121 Q177 144 177 163 Q178 183 198 201 Q185 204 173 196 Q164 197 157 182 Q140 191 124 177 Z'),
+  new Path2D('M277 98 Q291 106 302 125 Q321 158 345 175 Q339 186 320 184 Q317 192 307 198 Q300 201 289 198 Q299 191 305 180 Q314 167 309 153 Q304 134 294 121 Q283 111 277 98 Z'),
+ ];
+ const coffeeBody=make(460,512),coffeeBodyCtx=coffeeBody.getContext('2d');
+ coffeeBodyCtx.drawImage(undecoratedBody,0,0);
+ const coffeeCapsCombined=new Path2D();coffeeCaps.forEach(path=>coffeeCapsCombined.addPath(path));
+ coffeeBodyCtx.save();
+ coffeeBodyCtx.globalCompositeOperation='source-atop';
+ coffeeBodyCtx.fillStyle='#433d4b';
+ coffeeBodyCtx.strokeStyle='#433d4b';coffeeBodyCtx.lineWidth=2;coffeeBodyCtx.lineJoin='round';
+ coffeeBodyCtx.fill(coffeeCapsCombined);coffeeBodyCtx.stroke(coffeeCapsCombined);
+ coffeeBodyCtx.restore();
+ const coffeeSleeves=coffeeCaps.map((path,i)=>{
+  const half=make(460,512),cc=half.getContext('2d');
+  const x=i*230;
+  cc.save();cc.clip(path);cc.drawImage(undecoratedBody,0,0);cc.restore();
+  cc.save();cc.beginPath();cc.rect(x,0,230,512);cc.clip();
+  paintSleeveOrnaments(cc,leftSleeve,false);cc.restore();
+  return half;
+ });
+ const sleeveCrops=[[111,91,104,134],[258,91,104,134]];
+ parts.coffeeSleeves=coffeeSleeves.map((image,i)=>{
+  const crop=sleeveCrops[i], px=crop[0],py=crop[1];
+  const cloth=COFFEE_POSE.sleeves[i];
+  const a=[cloth.anchor[0]-px,cloth.anchor[1]-py];
+  const b=[cloth.cuff[0]-px,cloth.cuff[1]-py];
+  const elbow=a.map((n,axis)=>(n+b[axis])/2);
+  const ornament=[cloth.ornament[0]-px,cloth.ornament[1]-py];
+  const mesh=part(image,crop,{a,b,elbow,ornament,elbowBlend:1,puff:cloth});
+  const dx=b[0]-a[0],dy=b[1]-a[1],span=dx*dx+dy*dy;
+  let hemRatio=1;
+  for(let y=0;y<mesh.image.height;y++){
+   for(let x=0;x<mesh.image.width;x++){
+    if(mesh.data[(y*mesh.image.width+x)*4+3]<120)continue;
+    hemRatio=Math.max(hemRatio,((x+.5-a[0])*dx+(y+.5-a[1])*dy)/span);
+   }
+  }
+  return {...mesh,hemRatio};
+ });
+ const ribbonImage=make(460,512);
+ paintSleeveOrnaments(ribbonImage.getContext('2d'),new Path2D(),true,true);
+ const ribbonBoxes=[[115,154,42,67],[309,154,42,67]];
+ parts.coffeeRibbons=ribbonBoxes.map((box,i)=>{
+  const p=COFFEE_POSE.sleeves[i].ornament;
+  return part(ribbonImage,box,{anchor:[p[0]-box[0],p[1]-box[1]]});
+ });
  const expressions=new Image();expressions.src=new URL('../assets/character/ruanmei-golden-face-base-v4.png',import.meta.url).href;await expressions.decode();
  const heads=[0,768].map(x=>{const c=make(520,512);c.getContext('2d').drawImage(expressions,x,100,768,768,0,0,512,512);return c;});
  parts.head=part(heads[0],[0,0,520,512]);
@@ -137,31 +188,19 @@ export async function loadShowRig(){const image=new Image();image.src=new URL('.
  const exterior=make(520,512),ec=exterior.getContext('2d');ec.drawImage(irisHead,0,0);ec.globalCompositeOperation='destination-out';for(const [x,y,w,h] of [[158,279,112,75],[319,279,105,75],[174,248,78,24],[324,248,72,24],[276,365,31,15]])ec.clearRect(x,y,w,h);ec.globalCompositeOperation='source-over';
 
  const armRenderer=createArmSkinRenderer(),frameCanvas=make(W,H);
- const rig={profile:SHOW_PROFILE,sleeveCaps,sleeves,parts,eyes,face,closedHead,irises,eyeArt,brows,exterior,armRenderer,frameCanvas,lastFrame:null,resolution:1,images:{neutral:headBase},renderer:{mode:'seated-layered-bones',boneCount:SHOW_BONES.length+FACE_BONES.length,eyeTrackingAvailable:true},assetsReady:true};
+ const rig={profile:SHOW_PROFILE,sleeveCaps,sleeves,coffeeBody,parts,eyes,face,closedHead,irises,eyeArt,brows,exterior,armRenderer,frameCanvas,lastFrame:null,resolution:1,images:{neutral:headBase},renderer:{mode:'seated-layered-bones',boneCount:SHOW_BONES.length+FACE_BONES.length,eyeTrackingAvailable:true},assetsReady:true};
  rig.mesh=rig.renderer;return rig;
 }
 /** Exact fixed-length 3D solve in normalized arm units; world scale is uniform. */
-function arm(root,grip,side,depth,desired,pole=null,poleWeight=1){const a=anatomicalArm(root.map(v=>v/S),grip.map(v=>v/S),side,depth/S,desired,pole,poleWeight);for(const n of['root','elbow','wrist','grip','target'])a[n]=a[n].map(v=>v*S);a.upper*=S;a.lower*=S;a.handLength*=S;a.reachError*=S;return a;}
 export function sampleShowFrame(state,settings={},parts=null){
  const t=state.motionTime??state.time??0,enabled=settings.hairMotion!==false,amp=enabled?clamp(settings.motionAmplitude??1,0,2):0;
- const neck=rotation([563,790],(settings.headTracking===false||settings.eyeTracking===false?0:clamp(state.head?.x||0,-1,1)*.012));
- const hm=multiply(neck,rotation([563,750],(settings.headTracking===false||settings.eyeTracking===false?0:clamp(state.head?.x||0,-1,1)*.017+clamp(state.head?.y||0,-1,1)*.009)+Math.sin(t*.9)*.002*amp));
- const s=actionScene({...state,characterProfile:SHOW_PROFILE},actionClock(state),settings),scene={...s,left:[...s.left],right:[...s.right]};
- for(const n of['prop','fork','bite'])if(s[n])scene[n]={...s[n]};
- const cupLift=scene.prop?.kind==='cup'?clamp(scene.sip||0,0,1):0;
- const mouth=transform(hm,...SHOW_MOUTH);
- if(scene.prop?.kind==='cup'&&scene.sip){const rim=showAttachment(scene.prop,SHOW_CUP_RIM),dx=(mouth[0]-rim[0])*scene.sip,dy=(mouth[1]-rim[1])*scene.sip;scene.prop.x+=dx;scene.prop.y+=dy;scene.left[0]+=dx;scene.left[1]+=dy;scene.right[0]+=dx;scene.right[1]+=dy;}
- if(scene.fork){const u=scene.forkLift||0;
-  const lip=transform(hm,50+291*1.8,25+371*1.8);
-  const dx=(lip[0]-SHOW_MOUTH[0])*u,dy=(lip[1]-SHOW_MOUTH[1])*u;scene.fork.x+=dx;scene.fork.y+=dy;scene.right[0]+=dx;scene.right[1]+=dy;if(scene.bite){scene.bite.x+=dx;scene.bite.y+=dy;}}
- const roots=[[471,879],[657,879]];
- const arms=roots.map((root,i)=>{
-  const target=i?scene.right:scene.left;
-  const pole=scene.fork?[i?.80:-.55,.80,1.0]:(i?[1,.48,.7]:[-.42,1,1]);
-  const depth=scene.fork?(i?44:53):60-35*cupLift;
-  return arm(root,target,i?'R':'L',depth,
-   scene.fork&&i?Math.PI+.18:Math.atan2(target[1]-root[1],target[0]-root[0]),pole,scene.fork?1:cupLift);
- });
+ const scene = actionScene({...state, characterProfile:SHOW_PROFILE}, actionClock(state), settings);
+ const coffeeWeight=scene.coffeeWeight||0;
+ const forkWeight = scene.forkWeight || 0;
+ const cupLift = clamp(scene.sip || 0, 0, 1);
+ const {neck, head:hm} = showHeadPose(state, settings, cupLift);
+ const mouth = transform(hm, ...SHOW_MOUTH);
+ const arms=sampleSeatedArms(scene);
  const strength=clamp(settings.motionAmplitude??1,0,2);
  const swing=(.45+.55*Math.pow(Math.sin(t*.21),2))*Math.sin(t*1.48);
  const legShear=strength*.075*swing;
@@ -169,16 +208,39 @@ export function sampleShowFrame(state,settings={},parts=null){
  const layers=[{name:'body',m:[1.36,0,0,1.36,248,650],part:'body'},{start:420,shift:hairShift,name:'head',m:multiply(hm,[1.8,0,0,1.8,50,25]),part:'head'}],surfaces=[];
  // A knee-anchored shear keeps the top edge attached throughout the swing.
  const legs={name:'legs',part:'legs',m:multiply(layers[0].m,[1,0,legShear,1,220,365])};
- if(parts){for(let i=0;i<2;i++){const a=arms[i],p=parts[i?'armR':'armL'];surfaces.push(armSurface(p,between({...p,b:p.elbow},a.root,a.elbow,a.upper*(scene.fork?.57:.64)),between({...p,a:p.elbow},a.elbow,a.wrist,a.lower*(scene.fork?1.04:1.16))));}
+ if(parts){for(let i=0;i<2;i++){const a=arms[i],p=parts[i?'armR':'armL'];surfaces.push(armSurface(p,between({...p,b:p.elbow},a.root,a.elbow,a.upper*(.64 - .07*forkWeight)),between({...p,a:p.elbow},a.elbow,a.wrist,a.lower*(1.16 - .12*forkWeight))));}
  for(const n of['prop','fork','bite'])if(scene[n]?.opacity>.001){const p=scene[n],name=p.kind,sp=parts[name],scale={cup:.44,cake:.62,fork:.32,bite:.23}[name];layers.push({name,m:spriteMatrix(sp.pivot,[p.x,p.y],scale,p.angle),part:'prop',opacity:p.opacity});}
  for(let i=0;i<2;i++){const side=i?'right':'left',a=arms[i],weights=scene[side+'Grips']||{[scene[side+'Kind']]:1};for(const[k,weight]of Object.entries(weights)){if(weight<.001)continue;const name=k==='cup'?'cupHand':i&&k==='support'?'supportR':k,sp=parts[name];layers.push({name,m:between(sp,a.wrist,a.grip,a.handLength*1.24),part:'hand',opacity:weight});}}
  }
  const palmIndex=layers.findIndex(l=>l.name==='supportR'||l.name==='support'),cupIndex=layers.findIndex(l=>l.name==='cup'||l.name==='cake');
- if(palmIndex>cupIndex&&cupIndex>=0)layers.splice(cupIndex,0,layers.splice(palmIndex,1)[0]);
- const joints=SHOW_BONES.map(b=>b.pivot),joints3D=joints.map(p=>p?[...p,0]:null);
+ if (scene.prop?.kind === 'cup' && cupIndex >= 0) {
+  layers.push(...layers.splice(cupIndex, 1));
+ } else if (palmIndex > cupIndex && cupIndex >= 0) {
+  layers.splice(cupIndex, 0, layers.splice(palmIndex, 1)[0]);
+ }
+ const bones=coffeeWeight===1?coffeeBones:coffeeWeight>0?coffeeBones.map(bone=>
+  bone.id===4||bone.id===7?{...bone,pivot:arms[bone.id===4?0:1].root.slice(0,2)}:bone):SHOW_BONES;
+ const joints=bones.map(b=>b.pivot),joints3D=joints.map(p=>p?[...p,0]:null);
  joints3D[2]=[...transform(neck,563,790),0];joints3D[3]=[...transform(hm,563,750),0];
  for(let i=0;i<2;i++)for(let j=0;j<3;j++)joints3D[4+i*3+j]=arms[i][['root','elbow','wrist'][j]];
- return{scene,arms,layers,legs,surfaces,headMatrix:hm,mouth,neckMatrix:neck,bones:SHOW_BONES,joints:joints3D};
+ const sleeveSurfaces=coffeeWeight>0&&parts?parts.coffeeSleeves.map((part,i)=>{
+  const {root,elbow}=arms[i];
+  const dx=elbow[0]-root[0],dy=elbow[1]-root[1],projected=Math.hypot(dx,dy);
+  const exposure=Math.min(COFFEE_POSE.sleeveExposurePx[i],projected*COFFEE_POSE.sleeveExposureMaxFraction);
+  const stop=(1-exposure/(projected||1))/part.hemRatio;
+  const cuff=[root[0]+dx*stop,root[1]+dy*stop];
+  const sourceLength=Math.hypot(part.b[0]-part.a[0],part.b[1]-part.a[1]);
+  const fabric=between(part,root,cuff,sourceLength*part.puff.acrossScale);
+  const lift=clamp(scene.sip??0,0,1);
+  return {...armSurface(part,fabric,fabric),puff:.45+.55*lift,cuff,exposure};
+ }):[];
+ const ribbons=sleeveSurfaces.map((sleeve,i)=>{
+  const part=parts.coffeeRibbons[i],point=skinArmPoint(sleeve,...sleeve.part.ornament);
+  return {part,m:spriteMatrix(part.anchor,point,1.32,(i?-1:1)*.12*cupLift)};
+ });
+ const lip=transform(hm,50+291*1.8,25+371*1.8);
+ return{scene,arms,layers,legs,surfaces,headMatrix:hm,mouth,lip,neckMatrix:neck,bones,joints:joints3D,
+  coffeeWeight,sleeveSurfaces,ribbons};
 }
 // Bend the hanging ends progressively, keeping the upper attachment fixed.
 function rowShift(layer,y,height){
@@ -241,24 +303,39 @@ function drawFace(rig,state,settings){
  if(rig.resolution!==resolution){rig.resolution=resolution;rig.frameCanvas.width=Math.round(W*resolution);rig.frameCanvas.height=Math.round(H*resolution);rig.armRenderer.setResolution(resolution);}
  const c=rig.frameCanvas.getContext('2d');c.setTransform(resolution,0,0,resolution,0,0);c.clearRect(0,0,W,H);
  const draw=l=>{c.save();c.transform(...l.m);c.globalAlpha=l.opacity??1;const source=l.name==='head'?drawFace(rig,state,settings):rig.parts[l.name].image;const sprite=swaySprite(rig,l,source);c.drawImage(sprite,sprite===source?0:-24,0);c.restore();};
- draw(f.layers[0]);draw(f.legs);c.drawImage(rig.armRenderer.draw(f.surfaces,0),0,0,W,H);
- c.save();c.transform(...f.layers[0].m);c.drawImage(rig.sleeves,0,0);c.restore();if(state.cat)drawCatEars(c,f.headMatrix);draw(f.layers[1]);
- // A lifted upper arm passes in front of the side locks, but its shoulder
- // stays inside the sleeve. Blend through the horizontal-elbow pose.
- for(const [index,a] of f.arms.entries()){
-  const lift=clamp((a.root[1]-a.elbow[1])/28,0,1);
-  if(!lift)continue;
-  c.save();
-  const exposed=new Path2D();exposed.rect(0,0,W,H);
-  if(index===0&&f.scene.prop?.kind==='cup'){
-   // Once lifted, the upper arm is in front of the sleeve and side locks.
-   // Only the insertion at the shoulder belongs under the fabric.
-   exposed.moveTo(a.root[0]+11,a.root[1]);
-   exposed.ellipse(a.root[0],a.root[1],11,7,0,0,Math.PI*2);
-  }else exposed.addPath(rig.sleeveCaps,new DOMMatrix(f.layers[0].m));
-  c.clip(exposed,'evenodd');c.globalAlpha=lift;
-  c.drawImage(rig.armRenderer.draw([f.surfaces[index]],0),0,0,W,H);
+ const coffee=f.coffeeWeight;
+ if(coffee<1)draw(f.layers[0]);
+ if(coffee>0){
+  c.save();c.globalAlpha=coffee;c.transform(...f.layers[0].m);c.drawImage(rig.coffeeBody,0,0);c.restore();
+ }
+ draw(f.legs);
+ const anchorFeather=coffee>0?{...COFFEE_POSE.armRootFeather,
+  fraction:1-(1-COFFEE_POSE.armRootFeather.fraction)*coffee}:undefined;
+ c.drawImage(rig.armRenderer.draw(f.surfaces,0,anchorFeather),0,0,W,H);
+ if(coffee<1){
+  c.save();c.globalAlpha=1-coffee;c.transform(...f.layers[0].m);c.drawImage(rig.sleeves,0,0);c.restore();
+ }
+ if(coffee>0){
+  c.save();c.globalAlpha=coffee;
+  for(const {part,m} of f.ribbons){
+   c.save();c.transform(...m);c.drawImage(part.image,0,0);c.restore();
+  }
+  c.drawImage(rig.armRenderer.draw(f.sleeveSurfaces),0,0,W,H);
   c.restore();
+ }
+ if(state.cat)drawCatEars(c,f.headMatrix);draw(f.layers[1]);
+ if (coffee<1) {
+  // The original sleeve/side-lock layering for the other actions.
+  for(const [index,a] of f.arms.entries()){
+   const lift=clamp((a.root[1]-a.elbow[1])/28,0,1)*(1-coffee);
+   if(!lift)continue;
+   c.save();
+   const exposed=new Path2D();exposed.rect(0,0,W,H);
+   exposed.addPath(rig.sleeveCaps,new DOMMatrix(f.layers[0].m));
+   c.clip(exposed,'evenodd');c.globalAlpha=lift;
+   c.drawImage(rig.armRenderer.draw([f.surfaces[index]],0),0,0,W,H);
+   c.restore();
+  }
  }
  c.drawImage(rig.armRenderer.draw(f.surfaces,1),0,0,W,H);
  for(const l of f.layers.slice(2))draw(l);
@@ -300,11 +377,35 @@ export function drawShow(ctx,rig,state,settings={},layout={x:38,y:68,scale:.48})
  }
  rig.previousFrame={...current,gaze:{...current.gaze},head:{...current.head},facial:current.facial?.slice()};rig.previousScene=scene;
 }
-export function pickShow(rig,x,y){const f=rig.lastFrame;if(!f)return null;for(const l of [...f.layers.slice(2).reverse(),{armPass:true},f.layers[1],f.legs,f.layers[0]]){if(l.armPass){for(const surface of f.surfaces){const hit=armHitPoint(surface,x,y);if(hit)return hit;}continue;}if((l.opacity??1)<.05)continue;const p=rig.parts[l.name],[rawX,sy]=inverse(l.m,x,y).map(Math.floor),sx=rawX-(l.shift?rowShift(l,sy,p.image.height):0);if(sx<0||sy<0||sx>=p.image.width||sy>=p.image.height)continue;if(p.data[(sy*p.image.width+sx)*4+3]<32)continue;if(l.name==='head')return sy>260&&sy<405?'face':'head';if(l.name==='body')return sy>255?'legs':'body';return l.part;}for(const s of f.surfaces){const hit=armHitPoint(s,x,y);if(hit)return hit;}return null;}
+export function pickShow(rig,x,y){
+ const f=rig.lastFrame;if(!f)return null;
+ for(const l of [...f.layers.slice(2).reverse(),{armPass:true},f.layers[1],{sleevePass:true},f.legs,f.layers[0]]){
+  if(l.armPass){for(const surface of f.surfaces){const hit=armHitPoint(surface,x,y);if(hit)return hit;}continue;}
+  if(l.sleevePass){
+   if(f.coffeeWeight>=.05){
+    if(f.sleeveSurfaces.some(surface=>armHitPoint(surface,x,y)))return 'body';
+    for(const {part,m} of f.ribbons){
+     const [sx,sy]=inverse(m,x,y).map(Math.floor);
+     if(sx>=0&&sy>=0&&sx<part.image.width&&sy<part.image.height&&part.data[(sy*part.image.width+sx)*4+3]>=32)return 'body';
+    }
+   }
+   continue;
+  }
+  if((l.opacity??1)<.05)continue;
+  const p=rig.parts[l.name],[rawX,sy]=inverse(l.m,x,y).map(Math.floor),sx=rawX-(l.shift?rowShift(l,sy,p.image.height):0);
+  if(sx<0||sy<0||sx>=p.image.width||sy>=p.image.height||p.data[(sy*p.image.width+sx)*4+3]<32)continue;
+  if(l.name==='head')return sy>260&&sy<405?'face':'head';
+  if(l.name==='body')return sy>255?'legs':'body';
+  return l.part;
+ }
+ for(const s of f.surfaces){const hit=armHitPoint(s,x,y);if(hit)return hit;}
+ return null;
+}
 function rectangle(m,r,pad=4){const[x,y,w,h]=r,p=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(v=>transform(m,...v)),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),lo=Math.min(...xs)-pad,top=Math.min(...ys)-pad;return{x:lo,y:top,width:Math.max(...xs)-lo+pad,height:Math.max(...ys)-top+pad};}
-export function showRectangles(rig,state,settings,layout){const rects=[];for(const dt of[0,.08,.16]){const f=sampleShowFrame({...state,actionTime:actionClock(state)+dt,motionTime:(state.motionTime??state.time??0)+dt},settings,rig.parts);
+export function showRectangles(rig,state,settings,layout){const rects=[];for(const dt of[0,.08,.16]){const f=sampleShowFrame({...state,actionTime:actionClock(state)+dt,time:(state.time??0)+dt,motionTime:(state.motionTime??state.time??0)+dt},settings,rig.parts);
  for(const l of [...f.layers,f.legs]){if((l.opacity??1)<.001)continue;for(const row of rig.parts[l.name].rows)rects.push(rectangle(l.m,l.shift?[row[0]+rowShift(l,row[1],rig.parts[l.name].image.height),...row.slice(1)]:row,8));}
- for(const s of f.surfaces)for(const row of s.part.rows){const[x,y,w,h]=row,p=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(v=>skinArmPoint(s,...v)),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]);rects.push({x:Math.min(...xs)-8,y:Math.min(...ys)-8,width:Math.max(...xs)-Math.min(...xs)+16,height:Math.max(...ys)-Math.min(...ys)+16});}}
+ for(const {part,m} of f.ribbons)for(const row of part.rows)rects.push(rectangle(m,row,8));
+ for(const s of [...f.surfaces,...f.sleeveSurfaces])for(const row of s.part.rows){const[x,y,w,h]=row,p=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(v=>skinArmPoint(s,...v)),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]);rects.push({x:Math.min(...xs)-8,y:Math.min(...ys)-8,width:Math.max(...xs)-Math.min(...xs)+16,height:Math.max(...ys)-Math.min(...ys)+16});}}
  if(state.cat)rects.push({x:125,y:20,width:760,height:255});
  if(settings.skeletonPreview)rects.push({x:420,y:720,width:280,height:350});
  return rects.map(r=>({x:r.x*layout.scale+layout.x,y:r.y*layout.scale+layout.y,width:r.width*layout.scale,height:r.height*layout.scale}));}
