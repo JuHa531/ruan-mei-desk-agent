@@ -21,11 +21,12 @@ if (-not $VoiceStartupOwned) {
 
 $GsRoot   = "G:\ai\GPT-SoVITS\GPT-SoVITS-main"
 $GsPython = "D:\ai\envs\tts\python.exe"
-$Adapter  = "C:\Users\user\Documents\Codex\2026-10-06\wo\outputs\local-ai-toolkit\voice\tts_server.py"
-$Config   = "C:\Users\user\Documents\Codex\2026-10-06\wo\outputs\local-ai-toolkit\voice\voices.json"
 $AdPython = "D:\ai\envs\meimei-app\Scripts\python.exe"
-$Asr      = "C:\Users\user\Documents\Codex\2026-10-06\wo\outputs\local-ai-toolkit\voice\asr_server.py"
-$LogDir   = Join-Path (Split-Path (Split-Path $Adapter)) "logs"
+$VoiceDir = Join-Path $PSScriptRoot "voice"
+$Adapter  = Join-Path $VoiceDir "tts_server.py"
+$Config   = Join-Path $VoiceDir "voices.json"
+$Gateway  = Join-Path $VoiceDir "service_gateway.py"
+$LogDir   = Join-Path $PSScriptRoot "logs"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 function Test-Port($port) {
@@ -38,8 +39,7 @@ if (Test-Port 9880) {
     Write-Host "  [跳过] GPT-SoVITS 已在运行（9880）" -ForegroundColor Yellow
 } else {
     Write-Host "  [启动] GPT-SoVITS（首次调用要预热约 5 分钟）"
-    $GsApi = Join-Path (Split-Path $Adapter) "gptsovits_local_api.py"
-    Start-Process -FilePath $GsPython -ArgumentList $GsApi, "-a", "127.0.0.1", "-p", "9880" `
+    Start-Process -FilePath $AdPython -ArgumentList ('"{0}"' -f $Gateway), "--kind", "tts" `
         -WorkingDirectory $GsRoot -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $LogDir "gptsovits.stdout.log") `
         -RedirectStandardError (Join-Path $LogDir "gptsovits.stderr.log")
@@ -51,8 +51,8 @@ if (Test-Port 9881) {
     Write-Host "  [跳过] 语音适配器 已在运行（9881）" -ForegroundColor Yellow
 } else {
     Write-Host "  [启动] 语音适配器（9881）"
-    Start-Process -FilePath $AdPython -ArgumentList $Adapter, "--config", $Config `
-        -WorkingDirectory (Split-Path $Adapter) -WindowStyle Hidden `
+    Start-Process -FilePath $AdPython -ArgumentList ('"{0}"' -f $Adapter), "--config", ('"{0}"' -f $Config) `
+        -WorkingDirectory $VoiceDir -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $LogDir "tts.stdout.log") `
         -RedirectStandardError (Join-Path $LogDir "tts.stderr.log")
 }
@@ -62,12 +62,9 @@ if (Test-Port 9882) {
     Write-Host "  [跳过] 语音识别 已在运行（9882）" -ForegroundColor Yellow
 } else {
     Write-Host "  [启动] 语音识别（9882，首次加载模型约 10 秒）"
-    # Recognition is independent of synthesis. Load it only when first used.
-    # Set RM_ASR_PRELOAD=1 to retain immediate first microphone recognition.
-    $AsrArgs = @($Asr)
-    if ($env:RM_ASR_PRELOAD -eq '1') { $AsrArgs += '--preload' }
-    Start-Process -FilePath $GsPython -ArgumentList $AsrArgs `
-        -WorkingDirectory (Split-Path $Asr) -WindowStyle Hidden -RedirectStandardOutput "C:\Users\user\AppData\Local\Temp\rm_asr.log" -RedirectStandardError "C:\Users\user\AppData\Local\Temp\rm_asr.err"
+    # The lightweight gateway releases the complete model process after idle.
+    Start-Process -FilePath $AdPython -ArgumentList ('"{0}"' -f $Gateway), "--kind", "asr" `
+        -WorkingDirectory $VoiceDir -WindowStyle Hidden -RedirectStandardOutput "$env:TEMP\rm_asr.log" -RedirectStandardError "$env:TEMP\rm_asr.err"
 }
 
 Write-Host ""
@@ -104,7 +101,7 @@ if ($ok9880 -and $UseFinetune) {
             $loadedPath = $health.weights.$weightKey
             $wantedPath = [System.IO.Path]::GetFullPath((Join-Path $GsRoot $pair[1]))
             if ($loadedPath -and ([System.IO.Path]::GetFullPath($loadedPath) -eq $wantedPath)) {
-                Write-Host ("  [OK] $($pair[0]) weights already loaded") -ForegroundColor Green
+                Write-Host ("  [OK] $($pair[0]) weights already selected") -ForegroundColor Green
                 continue
             }
         } catch { }
@@ -155,6 +152,6 @@ Write-Host "  API Base URL   http://127.0.0.1:9881/v1"
 Write-Host "  API Key        随便填"
 Write-Host "  TTS Voice      ruanmei"
 Write-Host ""
-Write-Host "第一次合成会等 5 分钟左右（模型预热），之后每次 1~2 秒。" -ForegroundColor Yellow
+Write-Host "语音模型按需加载，空闲 60 秒后释放内存；再次使用需要重新加载。" -ForegroundColor Yellow
 $VoiceStartupMutex.ReleaseMutex()
 $VoiceStartupMutex.Dispose()

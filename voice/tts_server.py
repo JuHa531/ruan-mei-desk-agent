@@ -53,6 +53,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'app'))
 from local_security import LocalRequestHandler
+from role_prosody import role_emotion
 
 
 # ---------------------------------------------------------------------------
@@ -439,7 +440,7 @@ def wav_duration(data):
         return None
 
 
-def space_speech_pauses(data, text, pause_padding=0.0, opening_pause=0.0):
+def space_speech_pauses(data, text, pause_padding=0.0, opening_pause=0.0, breath_guard=False):
     """Insert silence in existing quiet gaps; retain every original PCM sample.
 
     Short addresses stay in their original synthesis context.  Only internal
@@ -480,10 +481,20 @@ def space_speech_pauses(data, text, pause_padding=0.0, opening_pause=0.0):
         is_address=bool(re.match(r'^[\s“「\"\']*亲爱的[，,：:]',text))
         opening_done=False
         insertions=[]
+        # Without forced alignment, punctuation is only an upper bound, never a timestamp.
+        punctuation_budget = len(re.findall(r'[，,；;：:。！？!?…]+', text.rstrip('。！？!?… ')))
         for start,end,prior_voiced in runs:
+            if breath_guard and len(insertions) >= punctuation_budget:
+                break
+            enough_opening_audio = prior_voiced >= .35 and start/rate >= .45
+            # A quiet gap before enough of the address has been spoken cannot
+            # consume the punctuation slot for the pause after the address.
+            if breath_guard and is_address and not opening_done and not enough_opening_audio:
+                continue
             extra=pause_padding
-            if (is_address and not opening_done and prior_voiced>=.35
-                    and .45<=start/rate<=2.5):
+            if breath_guard and (end-start)/rate >= .70:
+                extra=0.0
+            if is_address and not opening_done and enough_opening_audio and start/rate <= 2.5:
                 extra=max(extra,opening_pause-(end-start)/rate)
                 opening_done=True
             count=round(extra*rate)
@@ -492,6 +503,15 @@ def space_speech_pauses(data, text, pause_padding=0.0, opening_pause=0.0):
             # avoids an audible jump without fading or modifying the speech.
             window=max(1,rate//50)
             candidates=range(start,max(start+1,end-window+1),max(1,step//2))
+            if breath_guard:
+                # Require a contiguous 40ms near-silent core: low-energy breath alone
+                # is not silence. Insert only in this core, preserving every sample.
+                core=max(1,rate//25)
+                candidates=[p for p in range(start,max(start+1,end-core+1),max(1,step//2))
+                            if max(abs(v) for v in samples[p:p+core]) <= 64
+                            and sum(v*v for v in samples[p:p+core]) <= core*24*24]
+                if not candidates:
+                    continue
             center=min(candidates,key=lambda p:sum(v*v for v in samples[p:p+window]))
             position=min(range(center,min(end,center+window)),key=lambda p:abs(samples[p]))
             insertions.append((position*2,b'\x00\x00'*count))
@@ -531,7 +551,7 @@ def speech_min_rate(vcfg, speed):
     return max(3.5, 7.0 * float(vcfg.get("speed", 1.0)) * float(speed))
 
 
-def wav_quality_issue(data, text, min_rate=5.0):
+def wav_quality_issue(data, text, min_rate=5.0, *, chinese_speed=None):
     """Reject corrupt, near-silent or severely clipped WAVs, including long silent failures.
 
     This is a signal guard, not an assessment of naturalness or voice identity.
@@ -559,6 +579,15 @@ def wav_quality_issue(data, text, min_rate=5.0):
         return "无效 WAV"
     if looks_truncated(data, text, min_rate):
         return "疑似截断"
+    if chinese_speed is not None and not re.search(r"[A-Za-z0-9]", text):
+        chars = len(re.findall(r"[\u3400-\u9fff]", text))
+        if chars >= 12:
+            duration = wav_duration(data)
+            pauses = len(re.findall(r"[。！？；]+", text))
+            # Leave room for deliberate pauses and the requested playback speed.
+            max_duration = max(10.0, chars / (2.6 * chinese_speed) + min(pauses, chars / 6) * 0.7)
+            if duration is not None and duration > max_duration:
+                return "疑似异常拉长或卡读"
     return None
 
 
@@ -808,6 +837,8 @@ class Handler(LocalRequestHandler):
             strength = 1.0
 
         emo_name = body.get("emotion") or emo_from_name
+        if voice_name == "ruanmei":
+            emo_name = role_emotion(text, emo_name)
         try:
             emo = resolve_emotion(vcfg, emo_name, strength)
         except KeyError as e:
@@ -820,17 +851,21 @@ class Handler(LocalRequestHandler):
             if use_post_speed(self.cfg, vcfg, media_type):
                 audio = polish_audio(self.cfg, vcfg, audio,
                                      float(vcfg.get("speed", 1.0)) * speed)
-            # 偶发截断（只念开头几秒）就重试，留长的那个。
-            # 实测这个模型有 1/4 左右的概率给出残缺音频，不兜住的话用户会听到"突然中断"。
+            # 过短和异常拉长都可能漏读，重试只接受通过相同检查的完整候选。
             tries = int(self.cfg.get("max_retry", 3))
             attempt = 1
             min_rate = speech_min_rate(vcfg, speed)
-            issue = wav_quality_issue(audio, text, min_rate) if media_type == "wav" else None
+            chinese_speed = None
+            if voice_name == 'ruanmei' and self.cfg['backend'].get('type', 'gpt_sovits') == 'gpt_sovits':
+                chinese_speed = float(vcfg.get("speed", 1.0)) * speed
+            issue = (wav_quality_issue(audio, text, min_rate, chinese_speed=chinese_speed)
+                     if media_type == "wav" else None)
             while issue and attempt < tries:
                 attempt += 1
                 sys.stderr.write("[重试] 第 %d 次合成：%s，重新采样\n" % (attempt, issue))
                 retry = dict(payload)
-                retry["seed"] = -1
+                seed = payload.get("seed", -1)
+                retry["seed"] = (seed + attempt - 1) % (2 ** 32) if seed >= 0 else -1
                 try:
                     cand = call_backend_retry(self.cfg, retry)
                 except RuntimeError:
@@ -838,7 +873,7 @@ class Handler(LocalRequestHandler):
                 if use_post_speed(self.cfg, vcfg, media_type):
                     cand = polish_audio(self.cfg, vcfg, cand,
                                         float(vcfg.get("speed", 1.0)) * speed)
-                candidate_issue = wav_quality_issue(cand, text, min_rate)
+                candidate_issue = wav_quality_issue(cand, text, min_rate, chinese_speed=chinese_speed)
                 if not candidate_issue:
                     audio = cand
                     issue = None
@@ -847,7 +882,7 @@ class Handler(LocalRequestHandler):
                 raise RuntimeError("合成音频未通过检查（%s），请重试；文字回复已保留。" % issue)
             if media_type == 'wav':
                 audio=space_speech_pauses(audio,text,vcfg.get('pause_padding_seconds',0),
-                                          vcfg.get('opening_pause_seconds',0))
+                                          vcfg.get('opening_pause_seconds',0), breath_guard=(voice_name == 'ruanmei'))
         except RuntimeError as e:
             self._json({"error": str(e)}, 502)
             return
@@ -870,6 +905,8 @@ def do_say(cfg, args):
     try:
         name, vcfg, emo_from_name = resolve_voice(cfg, args.say_voice)
         emo_name = args.say_emotion or emo_from_name
+        if name == "ruanmei":
+            emo_name = role_emotion(say_text, emo_name)
         emo = resolve_emotion(vcfg, emo_name, args.say_strength)
     except KeyError as e:
         sys.exit(f"[错误] {e}")
@@ -879,7 +916,7 @@ def do_say(cfg, args):
     if use_post_speed(cfg, vcfg, "wav"):
         audio = polish_audio(cfg, vcfg, audio, float(vcfg.get("speed", 1.0)))
     audio=space_speech_pauses(audio,say_text,vcfg.get('pause_padding_seconds',0),
-                              vcfg.get('opening_pause_seconds',0))
+                              vcfg.get('opening_pause_seconds',0), breath_guard=(name == 'ruanmei'))
     with open(args.say_out, "wb") as f:
         f.write(audio)
     print(f"[完成] {len(audio) / 1024:.0f} KB 已写入 {os.path.abspath(args.say_out)}")
@@ -891,6 +928,12 @@ def warmup_backend(cfg):
     text = cfg.get("warmup_text")
     if not text:
         return
+    try:
+        with urllib.request.urlopen(cfg['backend']['base_url'].rstrip('/') + '/healthz', timeout=2) as response:
+            if json.load(response).get('mode') == 'on_demand':
+                return  # Health checks and startup must not keep idle models alive.
+    except (OSError, ValueError):
+        pass
     probe = cfg["backend"]["base_url"].rstrip("/") + (
         "/openapi.json" if cfg["backend"].get("type", "gpt_sovits") == "gpt_sovits" else "/healthz")
     for attempt in range(90):
