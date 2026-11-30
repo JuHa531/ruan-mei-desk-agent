@@ -163,6 +163,8 @@ class LoreProsody(unittest.TestCase):
             self.assertTrue(Path(resolved).is_absolute(), resolved)
             self.assertTrue(Path(resolved).is_file(), resolved)
         self.assertEqual(tts.normalize_ref_path('D:\\voice\\a.wav'),'D:/voice/a.wav')
+        # Relative paths that do not exist in the project keep the old backend-relative meaning.
+        self.assertEqual(tts.normalize_ref_path('ref\\only_in_gptsovits.wav'),'ref/only_in_gptsovits.wav')
 
     def test_http_role_route_uses_guard(self):
         # voices.json is the private local config (not in git); a fresh clone only has the template.

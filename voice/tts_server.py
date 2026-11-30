@@ -144,11 +144,14 @@ def normalize_ref_path(p):
     """GPT-SoVITS 两端路径都按「后端所在机器」解释，这里统一成正斜杠更稳。
 
     后端在 GPT-SoVITS 自己的目录里运行，相对路径会被解释到那里；
-    因此相对路径（如仓库自带的 voice/ref/ruanmei_warm.wav）按本项目根目录转成绝对路径。
+    因此仓库自带的相对路径（如 voice/ref/ruanmei_warm.wav）在本项目根目录下存在时转成绝对路径。
+    项目里不存在的相对路径原样交给后端，保持以 GPT-SoVITS 目录为基准的旧写法可用。
     """
     p = os.path.expandvars(os.path.expanduser(str(p)))
     if p and not os.path.isabs(p):
-        p = os.path.join(PROJECT_ROOT, p)
+        local = os.path.join(PROJECT_ROOT, p)
+        if os.path.isfile(local):
+            p = local
     return p.replace("\\", "/")
 
 
