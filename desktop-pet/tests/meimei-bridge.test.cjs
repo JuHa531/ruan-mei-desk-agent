@@ -19,13 +19,22 @@ test('backend errors cannot become a successful completed reply',async()=>{
  try{const response=await meimeiFetch('',{body:'{}'});await assert.rejects(()=>response.text(),/offline/);}
  finally{global.fetch=previous;}
 });
-test('reference character assets and voices are not used; generated Ruan Mei packs are complete',()=>{
+// The 54 generated voice clips are not in the repository (README: run `npm run prepare:voices`
+// after configuring local TTS). Skip the pack check on a fresh clone instead of failing `npm test`.
+test('generated Ruan Mei voice packs are complete and never use reference voices',t=>{
  const {loadVoiceAssets,loadInteractionAssets}=require('../electron/voice-assets.cjs');
  const path=require('node:path'),fs=require('node:fs'),root=path.resolve(__dirname,'..');
+ const audio=path.join(root,'assets/voice/audio-final');
+ if(!fs.existsSync(audio)||!fs.readdirSync(audio).some(name=>name.endsWith('.wav'))){
+  t.skip('语音素材尚未生成：配置本机 TTS 后运行 npm run prepare:voices');return;
+ }
  const daily=loadVoiceAssets(root),interaction=loadInteractionAssets(root);
  assert.equal(daily.available,true,daily.error);assert.equal(daily.lines.size,36);
  assert.equal(interaction.available,true,interaction.error);assert.equal(interaction.lines.size,18);
  for(const line of [...daily.lines.values(),...interaction.lines.values()])assert.ok(!line.text.includes('爱莉希雅'));
+});
+test('reference character assets are not used; Ruan Mei character pack is complete',()=>{
+ const path=require('node:path'),fs=require('node:fs'),root=path.resolve(__dirname,'..');
  const character=fs.readdirSync(path.join(root,'assets/character'));
  assert.ok(character.every(name=>name.startsWith('ruanmei-')));
  assert.ok(character.includes('ruanmei-actions.png')&&character.includes('ruanmei-neutral.png'));
