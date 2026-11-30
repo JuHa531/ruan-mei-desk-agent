@@ -155,6 +155,15 @@ class LoreProsody(unittest.TestCase):
             result = array.array('h', w.readframes(w.getnframes())).tolist()
         self.assertEqual(result, intro + [0]*11200 + tail)
 
+    def test_bundled_reference_paths_resolve_from_project_root(self):
+        cfg=json.loads((ROOT/'voice'/'voices.example.json').read_text(encoding='utf-8'))['voices']['ruanmei']
+        refs={cfg['ref_audio_path'],*(e['ref_audio_path'] for e in cfg['emotions'].values())}
+        for ref in refs:
+            resolved=tts.normalize_ref_path(ref)
+            self.assertTrue(Path(resolved).is_absolute(), resolved)
+            self.assertTrue(Path(resolved).is_file(), resolved)
+        self.assertEqual(tts.normalize_ref_path('D:\\voice\\a.wav'),'D:/voice/a.wav')
+
     def test_http_role_route_uses_guard(self):
         # voices.json is the private local config (not in git); a fresh clone only has the template.
         local=ROOT/'voice'/'voices.json'

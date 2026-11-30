@@ -141,9 +141,18 @@ def load_config(path):
 
 
 def normalize_ref_path(p):
-    """GPT-SoVITS 两端路径都按「后端所在机器」解释，这里统一成正斜杠更稳。"""
+    """GPT-SoVITS 两端路径都按「后端所在机器」解释，这里统一成正斜杠更稳。
+
+    后端在 GPT-SoVITS 自己的目录里运行，相对路径会被解释到那里；
+    因此相对路径（如仓库自带的 voice/ref/ruanmei_warm.wav）按本项目根目录转成绝对路径。
+    """
     p = os.path.expandvars(os.path.expanduser(str(p)))
+    if p and not os.path.isabs(p):
+        p = os.path.join(PROJECT_ROOT, p)
     return p.replace("\\", "/")
+
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def ffmpeg_exe(cfg):
