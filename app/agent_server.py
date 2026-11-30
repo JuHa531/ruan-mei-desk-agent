@@ -52,6 +52,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from local_security import LocalRequestHandler, canonical_path, path_within, bounded_matches
 
 from model_api import SETTINGS as MODEL_SETTINGS, cloud_chat
+from world_lore import world_lore_for_prompt
 from agent_permissions import SETTINGS as PERMISSIONS, authorized, approval_scope, sensitive, tool_limits
 
 import office_tools          # 同目录：PPT / Word / Excel / 视频这几个产出型工具
@@ -1715,8 +1716,9 @@ def _habit_sections(raw):
 
 RUANMEI_STORY_HINTS = {
     "角色故事一：童年与「爱」": (
-        "童年", "小时候", "外婆", "母亲", "父亲", "姨妈", "家人", "家",
-        "爱", "气味", "戏", "点心", "糕点", "青团", "冰川", "丰饶",
+        "童年", "小时候", "外婆", "母亲", "父亲", "姨妈", "家人", "你家", "家里", "你的家族",
+        "什么是爱", "爱是什么", "被爱", "爱的气味", "气味", "戏剧", "看戏", "戏曲",
+        "点心", "糕点", "青团", "冰川", "丰饶",
     ),
     "角色故事二：父母、名字与「智识」": (
         "父母", "葬礼", "去世", "死亡", "名字", "昵称", "实验室",
@@ -2376,6 +2378,56 @@ def casual_reply_guidance(messages, user_msg):
         "没有工具结果时，禁止声称已经查到天气、气温、空气质量或外面的实时情况；"
         "涉及这些内容就直说没有接入相应程序。" + habit_note
     )
+
+
+def compose_chat_system(raw_messages, last_user, character_memory=None):
+    """按界面固定顺序拼出本轮 system，供离线评测逐字核对。
+
+    顺序：完整人设 -> 日常回复习惯 -> 能力边界 -> 主人长期偏好
+          -> 唤醒词说明 -> 世界观摘要 -> 相关角色亲历。
+    抽成纯函数只是为了能离线复现；调用点与实际请求仍走这里，行为不变。
+    """
+    dynamic_parts = []
+    casual_guidance = casual_reply_guidance(raw_messages, last_user)
+    if casual_guidance:
+        dynamic_parts.append(casual_guidance)
+    if asks_for_realtime_fact(last_user):
+        dynamic_parts.append(
+            "【能力边界】本轮没有天气、气温或空气质量工具。不能确认时直接说明"
+            "「没有接入天气程序」，不要用常识、猜测或角色设定补出一个天气结论。"
+        )
+    habits = habits_for_prompt(last_user)
+    if habits:
+        taste = music_taste_brief()
+        dynamic_parts.append(
+            "【主人的长期偏好】\n"
+            "主人以前明确交代过的习惯（直接照办，不用每次再问，"
+            "也不要主动把这些念给他听）。\n"
+            "这里面既有干活时的偏好，也有生活习惯（作息、吃饭、出门、健康、"
+            "花钱、娱乐）。他在日常对话里提到「我一般…」「我习惯…」这类"
+            "面向以后的生活安排时，用 remember 记到「生活习惯」下面对应的小节里。\n"
+            + ("" if not habits_life_empty() else
+               "注意：「生活习惯」那几节现在还是空的。他要你排日程、规划表、"
+               "作息安排时，先问清几件事（几点起、通勤/路上多久、每天固定必须做的、"
+               "晚上几点想停）再排；不要凭空编一份通用模板糊弄他。\n")
+            + (taste + "\n" if taste else "")
+            + habits)
+    # 唤醒词：他是直接点名叫你，别当成"他在自称亲爱的"，正常答应并按后面的要求做
+    if any(WAKE_WORD in str(m.get("content") or "")
+           for m in raw_messages if m.get("role") == "user"):
+        dynamic_parts.append(
+            "（这一轮主人用「%s」叫你了 —— 那是在直呼你、点你的名，"
+            "答应一声就好，然后照他后面的要求做。别把它理解成他在自称。）"
+            % WAKE_WORD)
+    world_memory = world_lore_for_prompt(last_user)
+    if world_memory:
+        dynamic_parts.append(world_memory)
+    if character_memory is None:
+        character_memory = ruanmei_lore_for_prompt(last_user)
+    if character_memory:
+        dynamic_parts.append(character_memory)
+    setting = ruanmei_setting_text()
+    return "\n\n".join(([setting] if setting else []) + dynamic_parts)
 
 
 CASUAL_REWRITE_NUDGE = (
@@ -3718,42 +3770,8 @@ class Handler(LocalRequestHandler):
 
             # 动态资料必须和完整人设合并成“一条” system。Ollama 遇到额外
             # system 消息时会覆盖 Modelfile 里的 SYSTEM，分开插会让人设消失。
-            dynamic_parts = []
-            casual_guidance = casual_reply_guidance(raw_messages, last_user)
-            if casual_guidance:
-                dynamic_parts.append(casual_guidance)
-            if asks_for_realtime_fact(last_user):
-                dynamic_parts.append(
-                    "【能力边界】本轮没有天气、气温或空气质量工具。不能确认时直接说明"
-                    "「没有接入天气程序」，不要用常识、猜测或角色设定补出一个天气结论。"
-                )
-            habits = habits_for_prompt(last_user)
-            if habits:
-                taste = music_taste_brief()
-                dynamic_parts.append(
-                    "【主人的长期偏好】\n"
-                    "主人以前明确交代过的习惯（直接照办，不用每次再问，"
-                    "也不要主动把这些念给他听）。\n"
-                    "这里面既有干活时的偏好，也有生活习惯（作息、吃饭、出门、健康、"
-                    "花钱、娱乐）。他在日常对话里提到「我一般…」「我习惯…」这类"
-                    "面向以后的生活安排时，用 remember 记到「生活习惯」下面对应的小节里。\n"
-                    + ("" if not habits_life_empty() else
-                       "注意：「生活习惯」那几节现在还是空的。他要你排日程、规划表、"
-                       "作息安排时，先问清几件事（几点起、通勤/路上多久、每天固定必须做的、"
-                       "晚上几点想停）再排；不要凭空编一份通用模板糊弄他。\n")
-                    + (taste + "\n" if taste else "")
-                    + habits)
-            # 唤醒词：他是直接点名叫你，别当成"他在自称亲爱的"，正常答应并按后面的要求做
-            if any(WAKE_WORD in str(m.get("content") or "")
-                   for m in raw_messages if m.get("role") == "user"):
-                dynamic_parts.append(
-                    "（这一轮主人用「%s」叫你了 —— 那是在直呼你、点你的名，"
-                    "答应一声就好，然后照他后面的要求做。别把它理解成他在自称。）"
-                    % WAKE_WORD)
-            if character_memory:
-                dynamic_parts.append(character_memory)
-            setting = ruanmei_setting_text()
-            system_text = "\n\n".join(([setting] if setting else []) + dynamic_parts)
+            # 拼接细节集中在 compose_chat_system()，离线评测复刻同一个顺序。
+            system_text = compose_chat_system(raw_messages, last_user, character_memory)
 
             # 历史预算必须扣掉实际人设和本轮工具 schema，而不是拍一个固定值。
             tools_json = json.dumps(turn_tools, ensure_ascii=False, separators=(",", ":"))

@@ -120,11 +120,34 @@ def tell_error(msg):
         pass
 
 
+LOG_MAX_BYTES = 5 * 1024 * 1024   # 单个日志超过 5MB 就轮转
+LOG_KEEP = 3                      # 保留 .1 / .2 / .3 三份旧日志
+
+
+def rotate_log(path, max_bytes=LOG_MAX_BYTES, keep=LOG_KEEP):
+    """打开日志前调用：太大就改名成 xxx.log.1，旧的依次后移，最老的丢掉。
+    文件被别的进程占着改不了名时，就先继续往里追加，下次启动再轮转。"""
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) <= max_bytes:
+            return
+        oldest = "%s.%d" % (path, keep)
+        if os.path.exists(oldest):
+            os.remove(oldest)
+        for i in range(keep - 1, 0, -1):
+            src = "%s.%d" % (path, i)
+            if os.path.exists(src):
+                os.replace(src, "%s.%d" % (path, i + 1))
+        os.replace(path, path + ".1")
+    except OSError:
+        pass
+
+
 def use_log_file():
     """pythonw 启动时 sys.stdout 是 None，把输出接到 logs\\desktop.log。"""
     if sys.stdout is not None and sys.stderr is not None:
         return
     os.makedirs(LOGS, exist_ok=True)
+    rotate_log(os.path.join(LOGS, "desktop.log"))
     f = open(os.path.join(LOGS, "desktop.log"), "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = f
 
@@ -147,6 +170,7 @@ def wait_port(port, timeout=90):
 def start_background(args, log_name):
     """后台起一个进程，输出丢进 logs\\ 里，不弹控制台窗口。"""
     os.makedirs(LOGS, exist_ok=True)
+    rotate_log(os.path.join(LOGS, log_name))
     log = open(os.path.join(LOGS, log_name), "ab", buffering=0)
     flags = 0
     if os.name == "nt":
