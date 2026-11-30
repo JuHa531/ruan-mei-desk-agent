@@ -1,4 +1,9 @@
 {
+  "_说明": [
+    "复制为 voice/voices.json 即可使用仓库自带的阮·梅参考音频；相对路径按项目根目录解析。",
+    "角色 GPT 权重需从 GitHub Release 下载，放到 GPT-SoVITS 的 GPT_weights_v2/ 目录，详见 VOICE.md。",
+    "语音素材仅供个人学习研究，禁止商业及任何盈利用途，详见 DISCLAIMER.md。"
+  ],
   "backend": {
     "base_url": "http://127.0.0.1:9880",
     "type": "gpt_sovits"
@@ -9,8 +14,8 @@
   "clean_markdown": true,
   "voices": {
     "ruanmei": {
-      "ref_audio_path": "path/to/reference-warm.wav",
-      "prompt_text": "请填写参考音频逐字一致的转写",
+      "ref_audio_path": "voice/ref/ruanmei_warm.wav",
+      "prompt_text": "唇齿最为敏感，糕点要评得上筹，只要一小口的机会。我偏爱鲜果、花木等时令原材。",
       "prompt_lang": "zh",
       "text_lang": "all_zh",
       "speed": 0.84,
@@ -27,16 +32,16 @@
       "repetition_penalty": 1.0,
       "emotions": {
         "calm": {
-          "ref_audio_path": "path/to/reference-warm.wav",
-          "prompt_text": "请填写该参考音频逐字一致的转写"
+          "ref_audio_path": "voice/ref/ruanmei_warm.wav",
+          "prompt_text": "唇齿最为敏感，糕点要评得上筹，只要一小口的机会。我偏爱鲜果、花木等时令原材。"
         },
         "warm": {
-          "ref_audio_path": "path/to/reference-warm.wav",
-          "prompt_text": "请填写该参考音频逐字一致的转写"
+          "ref_audio_path": "voice/ref/ruanmei_warm.wav",
+          "prompt_text": "唇齿最为敏感，糕点要评得上筹，只要一小口的机会。我偏爱鲜果、花木等时令原材。"
         },
         "wry": {
-          "ref_audio_path": "path/to/reference-wry.wav",
-          "prompt_text": "请填写该参考音频逐字一致的转写"
+          "ref_audio_path": "voice/ref/ruanmei_wry_c.wav",
+          "prompt_text": "是你啊，和之前一样，表现的好就有奖励。"
         }
       }
     }

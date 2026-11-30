@@ -23,6 +23,10 @@ C盘清理记录.md
 # Large media, model weights, and generated audio
 app/assets/*.mp4
 *.wav
+# Published voice assets (personal study only, see DISCLAIMER.md)
+!voice/ref/*.wav
+!desktop-pet/assets/voice/audio-final/*.wav
+!desktop-pet/assets/interaction-voice/audio-final/*.wav
 *.mp3
 *.flac
 *.m4a
