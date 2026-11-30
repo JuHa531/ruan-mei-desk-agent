@@ -47,3 +47,13 @@ app/model-api.local.json
 
 app/permissions.local.json
 app/permissions.local.tmp
+
+# Training/evaluation workspace, caches and AI-room scratch (not needed to run MeiMei)
+desktop-pet/work/
+unsloth_compiled_cache/
+data/persona/
+ROOM_PROGRESS.md
+.dsh-write-probe.txt
+*.bak-*
+app/assets/_icon-backup/
+*.safetensors
