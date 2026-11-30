@@ -19,11 +19,30 @@
 SenseVoice 所需模型由本机语音环境准备。启动参数和路径集中在 `启动语音.ps1`，应按本机目录填写。
 安全包装器从 GPT-SoVITS 的项目目录运行，保留上游模型加载与推理实现。
 
+## 使用阮·梅角色语音
+
+> **语音素材仅供个人学习与研究使用，严禁任何商业及盈利用途，使用后果自负。** 使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md)。
+
+仓库自带参考音频（`voice/ref/`）和桌宠的 54 条生成语音；角色 GPT 权重体积较大，放在 GitHub Release 中。
+
+1. 按 [GPT-SoVITS 官方说明](https://github.com/RVC-Boss/GPT-SoVITS) 安装 GPT-SoVITS（含 PyTorch / CUDA），并下载官方预训练模型，确认 `GPT_SoVITS/pretrained_models/v2Pro/s2Gv2ProPlus.pth` 存在。
+2. 从 [Release voice-v1](https://github.com/JuHa531/ruan-mei-desk-agent/releases/tag/voice-v1) 下载 `ruanmei_refine_20261027-e10.ckpt`，放到 GPT-SoVITS 目录下的 `GPT_weights_v2/`。
+   SHA256：`059c99b8cafd12075c925ae7685f3531b556c8e267f31a4ab0ea7ce76ebc1780`
+3. 复制 `voice/voices.example.json` 为 `voice/voices.json`。模板已填好仓库自带参考音频的相对路径和逐字转写，相对路径按项目根目录解析，不需要修改。
+4. 打开 `启动语音.ps1`，把开头的 `$GsRoot`（GPT-SoVITS 目录）、`$GsPython`（GPT-SoVITS 环境的 python.exe）、`$AdPython`（梅梅应用环境的 python.exe）改成本机路径，然后运行它启动语音服务。
+
+| 文件 | 说明 | SHA256 |
+| --- | --- | --- |
+| `voice/ref/ruanmei_warm.wav` | 平静 / 柔和语气参考 | `7fc6699916f5515be84e5972d8195dafe14604c364a671116ea153b21151204a` |
+| `voice/ref/ruanmei_wry_c.wav` | 克制调侃语气参考 | `7815299a0218d8c4168743b9fb56db676f66c3ce082998778602f25f6da61f0b` |
+
+合成语音由本地模型生成，不是官方录音，也不代表配音演员本人。
+
 ## 音色与节奏
 
-复制 `voice/voices.example.json` 为 `voice/voices.json`，设置参考音频及逐字一致的转写。
+`voice/voices.json` 中设置参考音频及逐字一致的转写。
 `calm`、`warm`、`wry` 可分别绑定不同参考，以形成平静、柔和和克制调侃的语气。
-角色音色的参考音频、训练权重不在仓库中，需要自行准备。
+换用其他参考音频时，路径可以写绝对路径，或写相对于项目根目录的路径。
 
 - `speed_mode: native` 使用模型原生语速；`speed` 控制节奏。
 - `role_sentences` 保留句意和引号，将短开头与相邻内容一起生成。

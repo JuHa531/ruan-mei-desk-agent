@@ -40,14 +40,19 @@ npm run package
 ```
 
 构建完成后从梅梅顶栏「桌宠」开启。角色立绘和渲染源码随仓库提供，依赖目录与打包产物不提交。
-桌宠自动问候和点击互动的54条生成音频需在配置好本机TTS后运行 `npm run prepare:voices`，再重新打包；
-仓库保留台词与生成脚本，音频不随源码上传。详见 [桌宠说明](desktop-pet/README.md)。
+桌宠自动问候和点击互动的54条生成音频已随仓库提供，构建后即可使用；修改台词后可在配置好本机TTS后运行
+`npm run prepare:voices` 重新生成。详见 [桌宠说明](desktop-pet/README.md)。
+
+角色语音：仓库自带阮·梅参考音频，角色 GPT 权重在 [Release](https://github.com/JuHa531/ruan-mei-desk-agent/releases/tag/voice-v1) 中，
+配置步骤见 [语音配置](VOICE.md#使用阮梅角色语音)。**语音素材仅供个人学习研究，禁止商业及任何盈利用途，后果自负，详见 [免责声明](DISCLAIMER.md)。**
 
 英文音色重建使用可选独立环境，配置模板为 `voice/english.example.json`，路径与权重需按本机填写；
 配置步骤见 [语音依赖](docs/DEPENDENCIES.md)。
 
 QQ 音乐需要安装并登录；安卓操作需要连接设备并授权 ADB。视频能力为基础媒体处理，
-远程控制需另配鉴权网关。仓库不包含模型权重、私人聊天、习惯记录和音色原始素材。
+远程控制需另配鉴权网关。仓库不包含对话模型权重、私人聊天、习惯记录和语音训练原始素材。
+
+本项目为非官方爱好者作品，与米哈游及《崩坏：星穹铁道》官方无关，角色相关权利归原权利人所有，详见 [免责声明](DISCLAIMER.md)。
 
 [组件与配置](docs/DEPENDENCIES.md) · [功能范围](docs/CAPABILITIES.md) · [语音配置](VOICE.md) · [安全边界](docs/SECURITY_REVIEW.md)
 
