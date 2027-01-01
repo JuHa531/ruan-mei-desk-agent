@@ -185,10 +185,40 @@ function fadeInProps(scene, to, amount) {
  }
 }
 
-export function showTransition(from, to, progress) {
+const carriesProp = scene => scene.prop?.opacity > 0 || scene.fork?.opacity > 0;
+const travel = (a, b) => Math.max(...['left', 'right'].map(side =>
+ Math.hypot(a[side][0] - b[side][0], a[side][1] - b[side][1])));
+
+/** Length of the hand path a transition will follow, including setting an item down. */
+export function showCarryDistance(from, to) {
+ if (!carriesProp(from) || from.prop?.kind === to.prop?.kind) return travel(from, to);
+ const parked = parkedScene(from);
+ return travel(from, parked) + travel(parked, to);
+}
+
+/** When the outgoing item is let go. Fixed per transition, so it cannot be regrabbed. */
+export function showReleasePlan(from, to) {
+ if (!carriesProp(from) || from.prop?.kind === to.prop?.kind) return null;
+ const parked = parkedScene(from);
+ const lowering = travel(from, parked);
+ const reach = travel(parked, to);
+ const fadeStart = lowering < 35 ? .55 : .80;
+ if (from.prop?.kind === 'cup' && to.prop?.kind === 'cake') {
+  const setDown = COFFEE_POSE.cupToCakeSetDownSeconds + lowering / COFFEE_POSE.cupToCakePixelsPerSecond;
+  const seconds = setDown + COFFEE_POSE.cupToCakePickUpSeconds;
+  return {releaseAt:setDown / seconds, fadeStart, seconds};
+ }
+ const lastRelease = to.prop?.kind === 'cup' ? COFFEE_POSE.cakeToCupReleaseAt : .82;
+ return {
+  releaseAt:Math.max(.38, Math.min(lastRelease, lowering / (lowering + reach || 1))),
+  fadeStart,
+ };
+}
+
+export function showTransition(from, to, progress, plan = null) {
  if (progress <= 0) return from;
  if (progress >= 1) return to;
- const outgoing = from.prop?.opacity > 0 || from.fork?.opacity > 0;
+ const outgoing = carriesProp(from);
  const sameProp = outgoing && from.prop?.kind === to.prop?.kind;
  if (sameProp) {
   const amount = easeInOut(progress), scene = blendPose(from, to, amount);
@@ -202,13 +232,7 @@ export function showTransition(from, to, progress) {
  }
 
  const parked = parkedScene(from);
- const travel = (a, b) => Math.max(...['left', 'right'].map(side =>
-  Math.hypot(a[side][0] - b[side][0], a[side][1] - b[side][1])));
- const lowering = travel(from, parked);
- const reach = travel(parked, to);
- const cupToCake = from.prop?.kind === 'cup' && to.prop?.kind === 'cake';
- const lastRelease = cupToCake ? COFFEE_POSE.raisedCupToCakeReleaseAt : to.prop?.kind === 'cup' ? COFFEE_POSE.cakeToCupReleaseAt : .82;
- const releaseAt = Math.max(.38, Math.min(lastRelease, lowering / (lowering + reach || 1)));
+ const {releaseAt, fadeStart} = plan || showReleasePlan(from, to);
  if (progress < releaseAt) {
   let releaseEase = carryEase;
   if (from.prop?.kind === 'cup') {
@@ -219,7 +243,6 @@ export function showTransition(from, to, progress) {
   const scene = blendPose(from, parked, amount);
   blendHeldProps(scene, from, parked, amount);
   // Keep both grips attached as the object approaches the lap and is released.
-  const fadeStart = cupToCake ? COFFEE_POSE.cupToCakeFadeStart : lowering < 35 ? .55 : .80;
   const visibility = clamp(1 - ease((amount - fadeStart) / (1 - fadeStart)));
   for (const key of pieces) if (scene[key]) scene[key].opacity *= visibility;
   return blendCoffeeArmPose(scene,from,parked,amount);

@@ -28,6 +28,7 @@
 
 ```powershell
 npm ci
+npx install-electron
 npm test
 npm run package
 ```

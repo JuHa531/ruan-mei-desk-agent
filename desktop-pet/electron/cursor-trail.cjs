@@ -4,6 +4,9 @@ const { pathToFileURL } = require('node:url');
 
 const TRAIL_LIFETIME_MS = 600;
 const SAMPLE_INTERVAL_MS = 16;
+// Windows wakes host timers only every ~16ms. While a stroke is visible its own
+// display frames ask for the cursor instead, so the head stays near the pointer.
+const FRAME_INTERVAL_MS = 4;
 const MAX_SAMPLE_GAP_MS = 180;
 const MAX_PENDING_POINTS = 192;
 const TRAIL_STYLES = Object.freeze(['pink', 'ribbon', 'stardust']);
@@ -26,7 +29,7 @@ function breaksTrail(previous, next) {
 }
 
 /** One click-through surface per occupied monitor; all coordinates are DIPs. */
-function createCursorTrail({ BrowserWindow, screen, root, isSmokeTest = false, isPackaged = false, now = Date.now }) {
+function createCursorTrail({ BrowserWindow, screen, root, isSmokeTest = false, isPackaged = false, now = Date.now, readCursor = () => screen.getCursorScreenPoint?.() }) {
   const url = pathToFileURL(path.join(root, 'renderer', 'cursor-trail.html')).href;
   const entries = new Map(), failedUntil = new Map();
   let enabled = true, blocked = false, disposed = false, style = 'pink', duration = TRAIL_LIFETIME_MS / 1000;
@@ -71,11 +74,23 @@ function createCursorTrail({ BrowserWindow, screen, root, isSmokeTest = false, i
       entry.pending.splice(removeIndex, 1);
     }
   }
-  function flush(entry) {
+  const placement = entry => { const bounds = entry.window.getContentBounds?.(); return validBounds(bounds) ? bounds : entry.display.bounds; };
+  function flush(entry, onFrame = false) {
     if (!allowed(entry) || !entry.ready) return;
     const at = now(); prune(entry, at);
     if (!entry.pending.length) return;
-    const delay = SAMPLE_INTERVAL_MS - (at - entry.lastSentAt);
+    // Windows can move or shrink a surface when monitors wake or the work area
+    // changes, without changing the monitor itself. Replace it, rather than
+    // leaving every later stroke displaced or cut off.
+    const origin = placement(entry);
+    if (['x', 'y', 'width', 'height'].some(key => Math.abs(origin[key] - entry.home[key]) > 1)) {
+      const { pending, display } = entry;
+      retire(entry);
+      const replacement = createEntry(display);
+      if (replacement) { replacement.pending = pending; replacement.lastQueuedAt = pending.at(-1).at; }
+      return;
+    }
+    const delay = (onFrame ? FRAME_INTERVAL_MS : SAMPLE_INTERVAL_MS) - (at - entry.lastSentAt);
     if (delay > 0) {
       if (entry.flushTimer === null) {
         const epoch = entry.epoch;
@@ -87,7 +102,9 @@ function createCursorTrail({ BrowserWindow, screen, root, isSmokeTest = false, i
       }
       return;
     }
-    const points = entry.pending.map(packet => ({ x: packet.x - entry.display.bounds.x, y: packet.y - entry.display.bounds.y,
+    clearTimeout(entry.flushTimer); entry.flushTimer = null;
+    // Draw relative to where Windows really put the surface.
+    const points = entry.pending.map(packet => ({ x: packet.x - origin.x, y: packet.y - origin.y,
       break: packet.break, age: at - packet.at, sequence: packet.sequence }));
     entry.pending = []; entry.lastSentAt = at;
     send(entry, 'cursor-trail:sample', { points, generation, style, duration, sentAt: at });
@@ -103,7 +120,7 @@ function createCursorTrail({ BrowserWindow, screen, root, isSmokeTest = false, i
       webPreferences: { preload: path.join(root, 'electron', 'cursor-trail-preload.cjs'), contextIsolation: true,
         sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false, backgroundThrottling: false, devTools: !isPackaged },
     });
-    const entry = { display, window, ready: false, pending: [], lastSentAt: -Infinity, lastQueuedAt: -Infinity,
+    const entry = { display, window, home: display.bounds, ready: false, pending: [], lastSentAt: -Infinity, lastQueuedAt: -Infinity,
       flushTimer: null, idleTimer: null, idleSequence: 0, epoch: 0 };
     entries.set(display.id, entry);
     window.setMenu(null);
@@ -116,13 +133,18 @@ function createCursorTrail({ BrowserWindow, screen, root, isSmokeTest = false, i
       entry.epoch++; cancelTimers(entry); entry.pending = [];
       if (entries.get(display.id) === entry) entries.delete(display.id);
     });
+    window.webContents.ipc?.on('cursor-trail:frame', () => {
+      if (isSmokeTest || !entry.ready || !allowed(entry)) return;
+      sample(readCursor());
+      if (live(entry)) flush(entry, true);
+    });
     window.webContents.on('render-process-gone', () => {
       if (!live(entry)) return;
       lastError = '鼠标流光窗口暂时停止。'; failedUntil.set(display.id, now() + 2000); retire(entry);
     });
     entry.loading = window.loadURL(url).then(() => {
       if (!live(entry)) return;
-      entry.ready = true; lastError = null;
+      entry.ready = true; entry.home = placement(entry); lastError = null;
       send(entry, 'cursor-trail:style', { style, generation, duration });
       flush(entry);
     }).catch(error => {

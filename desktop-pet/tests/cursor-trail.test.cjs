@@ -6,13 +6,15 @@ const { createCursorTrail, trailDisplays, displayForPoint, breaksTrail, TRAIL_LI
 const primary = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1.25 };
 const secondary = { id: 2, bounds: { x: -2200, y: -200, width: 1600, height: 1000 }, scaleFactor: 1.5 };
 
-function fixture({ deferred = false, smoke = false, monitors = [primary, secondary], factory = createCursorTrail } = {}) {
-  const windows = [], screen = new EventEmitter(); let now = 10000, displays = monitors;
+function fixture({ deferred = false, smoke = false, monitors = [primary, secondary], factory = createCursorTrail, place } = {}) {
+  const windows = [], screen = new EventEmitter(); let now = 10000, displays = monitors, cursor = null;
+  screen.getCursorScreenPoint = () => cursor;
   screen.getAllDisplays = () => displays;
   class Window extends EventEmitter {
     constructor(options) {
       super(); this.options = options; this.destroyed = false; this.visible = false; this.sent = []; this.sentAt = []; this.calls = [];
-      this.webContents = new EventEmitter(); this.webContents.isDestroyed = () => this.destroyed;
+      if (place) this.getContentBounds = () => place(options, windows.indexOf(this));
+      this.webContents = new EventEmitter(); this.webContents.ipc = new EventEmitter(); this.webContents.isDestroyed = () => this.destroyed;
       this.webContents.send = (...args) => { this.sent.push(args); this.sentAt.push(now); };
       this.webContents.setWindowOpenHandler = callback => { this.windowOpen = callback; };
       this.loading = deferred ? new Promise((resolve, reject) => { this.resolve = resolve; this.reject = reject; }) : Promise.resolve();
@@ -31,6 +33,7 @@ function fixture({ deferred = false, smoke = false, monitors = [primary, seconda
   const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
   return { controller, windows, screen, flush,
     sample: (x, y) => controller.sample({ x, y, sampledAt: now }),
+    frame: (window, x, y) => { cursor = { x, y }; window.webContents.ipc.emit('cursor-trail:frame', {}); },
     advance: (milliseconds, timers) => { now += milliseconds; timers?.tick(milliseconds); },
     displays: (next, event = 'display-metrics-changed') => { displays = next; screen.emit(event); },
   };
@@ -184,13 +187,14 @@ test('smoke rendering stays hidden and failed window loads can recover without l
   } finally { f.controller.dispose(); }
 });
 
-test('cursor trail preload exposes only four read-only subscriptions and strips IPC metadata', () => {
-  const listeners = new Map(); let bridge;
+test('cursor trail preload exposes only four read-only subscriptions plus a data-free frame signal and strips IPC metadata', () => {
+  const listeners = new Map(), sent = []; let bridge;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'electron', 'cursor-trail-preload.cjs'), 'utf8'), { require(name) {
     assert.equal(name, 'electron'); return { contextBridge: { exposeInMainWorld(key, value) { assert.equal(key, 'ruanmeiCursorTrail'); bridge = value; } },
-      ipcRenderer: { on: (channel, callback) => listeners.set(channel, callback), removeListener: (channel, callback) => { if (listeners.get(channel) === callback) listeners.delete(channel); } } };
+      ipcRenderer: { send: (...args) => sent.push(args), on: (channel, callback) => listeners.set(channel, callback), removeListener: (channel, callback) => { if (listeners.get(channel) === callback) listeners.delete(channel); } } };
   } });
-  assert.deepEqual(Object.keys(bridge).sort(), ['onClear', 'onDuration', 'onSample', 'onStyle']); assert.equal(Object.isFrozen(bridge), true);
+  assert.deepEqual(Object.keys(bridge).sort(), ['frame', 'onClear', 'onDuration', 'onSample', 'onStyle']); assert.equal(Object.isFrozen(bridge), true);
+  bridge.frame({ x: 1 }, 'ignored'); assert.deepEqual(sent, [['cursor-trail:frame']]);
   let received; const stop = bridge.onSample(value => { received = value; });
   listeners.get('cursor-trail:sample')({ private: true }, { x: 10, y: 20 }); assert.deepEqual(received, { x: 10, y: 20 });
   stop(); assert.equal(listeners.size, 0);
@@ -463,5 +467,41 @@ test('the configured pending lifetime expires short trails without revealing a l
     const window = f.windows[0]; f.advance(100, t.mock.timers); window.resolve(); await f.flush();
     assert.equal(packets(window).length, 0); assert.equal(window.isVisible(), false);
     assert.deepEqual(f.controller.getState().pending, []);
+  } finally { f.controller.dispose(); }
+});
+
+test('points are placed relative to where Windows really put the surface', async () => {
+  const f = fixture({ place: () => ({ x: 0, y: 48, width: 1920, height: 1032 }) });
+  f.sample(100, 100); f.advance(16); f.sample(120, 130); await f.flush();
+  f.advance(20); f.sample(300, 400); await f.flush();
+  assert.equal(f.windows.length, 1, 'a surface that settled elsewhere is usable and never recreated in a loop');
+  assert.deepEqual([samples(f.windows[0]).at(-1).x, samples(f.windows[0]).at(-1).y], [300, 352]);
+  f.controller.dispose();
+});
+test('a surface moved by Windows after it settled is replaced without losing or shifting the stroke', async () => {
+  let moved = false;
+  const f = fixture({ place: (options, index) => index === 0 && moved ? { x: 40, y: 60, width: 1880, height: 1020 } : { ...primary.bounds } });
+  f.sample(100, 100); f.advance(16); f.sample(120, 130); await f.flush();
+  moved = true; f.advance(20); f.sample(300, 400); await f.flush();
+  assert.equal(f.windows.length, 2); assert.equal(f.windows[0].destroyed, true);
+  f.advance(20); f.sample(320, 420); await f.flush();
+  assert.deepEqual(samples(f.windows[1]).map(({ x, y }) => [x, y]), [[300, 400], [320, 420]]);
+  f.controller.dispose();
+});
+test('painted frames fetch the newest cursor at once instead of waiting for the host timer', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const f = fixture();
+  try {
+    f.sample(100, 100); f.advance(16, t.mock.timers); f.sample(120, 100); await f.flush();
+    const window = f.windows[0]; let sent = packets(window).length;
+    for (let index = 1; index <= 10; index++) {
+      f.advance(7, t.mock.timers); f.frame(window, 120 + index * 30, 100);
+      assert.equal(packets(window).length, ++sent, 'one packet per painted frame');
+      assert.deepEqual([samples(window).at(-1).x, samples(window).at(-1).age], [120 + index * 30, 0]);
+    }
+    f.advance(1, t.mock.timers); f.frame(window, 500, 100);
+    assert.equal(packets(window).length, sent, 'bursts of frame signals stay bounded');
+    f.advance(16, t.mock.timers); assert.equal(samples(window).at(-1).x, 500, 'and still deliver the last position');
+    f.controller.setBlocked(true); sent = packets(window).length;
+    f.advance(20, t.mock.timers); f.frame(window, 700, 100); assert.equal(packets(window).length, sent);
   } finally { f.controller.dispose(); }
 });

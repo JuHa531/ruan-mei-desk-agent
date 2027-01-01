@@ -1,7 +1,6 @@
 /** Hand targets and attached props in neutral artwork coordinates. */
 import {relaxedRest,dessertScene,coffeeScene,enterDessert,enterCoffee,exitMeal} from './daily-actions.mjs';
-import {SHOW_PROFILE,showSettled,showHeadPose,showScene,showTransition} from './golden-show-motion.mjs';
-import {COFFEE_POSE} from './coffee-pose-config.mjs';
+import {SHOW_PROFILE,showSettled,showHeadPose,showScene,showTransition,showCarryDistance,showReleasePlan} from './golden-show-motion.mjs';
 export const ACTIONS=['idle','cake','tea'];
 export const clamp=v=>Math.max(0,Math.min(1,v));
 export const ease=v=>{v=clamp(v);return v*v*v*(v*(v*6-15)+10);};
@@ -45,6 +44,63 @@ function exitAction(from,age){
  return s;
 }
 const paintedScenes = new WeakMap();
+// How each seated scene was produced, so a new action can take over its motion.
+const sceneSources = new WeakMap();
+
+const COAST_SECONDS = .24;
+const MAX_SOURCE_DEPTH = 3;
+const CARRY = Object.freeze({base:.38, pixelsPerSecond:420, min:.60, max:1.15});
+
+/** Seconds of outgoing motion still played: full speed at first, then a smooth stop. */
+export function coastTime(elapsed, seconds = COAST_SECONDS) {
+ if (!(seconds > 0)) return 0;
+ const u = clamp(elapsed / seconds);
+ return seconds * (u - u*u*u + u*u*u*u / 2);
+}
+
+function sampleSource(source, elapsed, opts) {
+ const age = source.age + coastTime(elapsed, source.coast) * source.rate;
+ return source.motion ? motionScene(source.motion, age, source.speed, opts, source.head) :
+  showScene(source.pose, age, opts, source.head);
+}
+
+function motionScene(motion, age, speed, opts, head) {
+ const from = motion.source ? sampleSource(motion.source, age, opts) : motion.from;
+ const end = showScene(motion.to, Math.max(0, age - motion.duration) * speed, opts, head);
+ return showTransition(from, end, age / motion.duration, motion.plan);
+}
+
+// Changing any of these switches the arm solver or the carry path. A nearly
+// invisible item counts as undecided, since rounding can flip it held or gone.
+function carryMode(scene) {
+ const items = ['prop', 'fork', 'bite'].map(key => scene[key]?.opacity > 0 ? scene[key] : null);
+ if (items.some(item => item && item.opacity < .01)) return null;
+ return [...items.map(item => item?.kind || ''), scene.coffeeWeight > 0].join();
+}
+
+/** Describe the outgoing motion, or return null when only its still pose can be kept. */
+function outgoingSource(from, opts) {
+ const recipe = sceneSources.get(from);
+ if (!recipe) return null;
+ const depth = source => source ? 1 + depth(source.motion?.source) : 0;
+ let {motion} = recipe;
+ if (motion?.source && (recipe.age >= motion.source.coast || depth(motion.source) >= MAX_SOURCE_DEPTH)) {
+  motion = {...motion, from:sampleSource(motion.source, recipe.age, opts), source:null};
+ }
+ // Never coast through picking up or releasing an item: stop sooner instead.
+ const mode = carryMode(from);
+ if (mode === null) return null;
+ for (const coast of [COAST_SECONDS, COAST_SECONDS / 2, COAST_SECONDS / 4]) {
+  const source = {...recipe, motion, coast};
+  if ([0, .2, .4, .6, .8, 1].every(u => carryMode(sampleSource(source, coast * u, opts)) === mode)) return source;
+ }
+ return null;
+}
+
+/** Longer hand paths take longer, so a raised cup is not rushed back to the lap. */
+export function carryDuration(from, to) {
+ return Math.max(CARRY.min, Math.min(CARRY.max, CARRY.base + showCarryDistance(from, to) / CARRY.pixelsPerSecond));
+}
 
 /** Save the latest pose actually painted by the live renderer. */
 export function rememberPaintedScene(state, scene) {
@@ -62,10 +118,11 @@ export function actionScene(state, time = actionClock(state), settings = {}) {
  const id = state.pose || 'idle';
  if (opts.characterProfile === SHOW_PROFILE) {
   const {head} = showHeadPose(state, settings);
-  if (!motion) return showScene(id, Math.max(0, time - (state.actionStartedAt || 0)), opts, head);
-  const age = transitionAge(state, time);
-  const end = showScene(motion.to, Math.max(0, age - motion.duration) * actionSpeed(settings), opts, head);
-  return showTransition(motion.from, end, age / motion.duration);
+  const speed = actionSpeed(settings);
+  const age = motion ? transitionAge(state, time) : Math.max(0, time - (state.actionStartedAt || 0));
+  const scene = motion ? motionScene(motion, age, speed, opts, head) : showScene(id, age, opts, head);
+  sceneSources.set(scene, {pose:id, motion:motion || null, age, rate:motion ? 1 : speed, speed, head});
+  return scene;
  }
  if (!motion) return settledAction(id, Math.max(0, time - (state.actionStartedAt || 0)), opts);
  const age = Math.max(0, transitionAge(state, time));
@@ -81,11 +138,14 @@ export function startAction(state, id, settings = {}) {
  const now = actionClock(state);
  if ((state.characterProfile || settings.characterProfile) === SHOW_PROFILE) {
   const from = paintedScenes.get(state) || actionScene(state, now, settings);
-  const holding = from.prop?.opacity > 0 || from.fork?.opacity > 0;
-  const idle = id === 'idle' || (state.pose === 'idle' && !holding);
-  const cupToCake = from.prop?.kind === 'cup' && id === 'cake' && holding;
-  const duration = (idle ? .60 : cupToCake ? COFFEE_POSE.cupToCakeDuration : .50) - (settings.poseTransition === false ? .05 : 0);
-  state.poseMotion = {from, to:id, startedAt:state.time || 0, duration, wallTime:true};
+  const opts = {idleActions:settings.hairMotion !== false, characterProfile:SHOW_PROFILE};
+  const source = outgoingSource(from, opts);
+  const {head} = showHeadPose(state, settings);
+  const settled = source ? sampleSource(source, COAST_SECONDS, opts) : from;
+  const end = showScene(id, 0, opts, head);
+  const plan = showReleasePlan(settled, end);
+  const duration = settings.poseTransition === false ? .55 : plan?.seconds ?? carryDuration(settled, end);
+  state.poseMotion = {from, source, to:id, startedAt:state.time || 0, duration, plan, wallTime:true};
   state.poseDelay = 0;
   state.pose = id;
   state.actionStartedAt = now;

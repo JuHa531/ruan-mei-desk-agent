@@ -36,12 +36,12 @@ function timedHistory(maximum, recentLimit, lifetime) {
 
 /** Bounded, timestamped state shared by live drawing and deterministic tests. */
 export function createTrailState({ random = Math.random, epochNow = Date.now } = {}) {
-  let style = 'pink', duration = .6, generation = 0, sequence = -1, carry = 0, revision = 0, points, sparks;
+  let style = 'pink', duration = .6, generation = 0, sequence = -1, carry = 0, revision = 0, left = false, points, sparks;
   const reset = () => {
     points = timedHistory(TRAIL_LIMITS.points, TRAIL_LIMITS.recentPoints, () => duration * 1000);
     const count = styleOptions[style].sparks;
     sparks = timedHistory(count, duration <= .6 ? count : Math.max(2, Math.floor(count / 3)), () => duration * 1000);
-    carry = 0; revision++;
+    carry = 0; left = false; revision++;
   };
   reset();
   function acceptGeneration(value) {
@@ -96,18 +96,22 @@ export function createTrailState({ random = Math.random, epochNow = Date.now } =
       sequence = value.sequence;
       const age = Math.max(0, Number.isFinite(value.age) ? value.age : 0) + transit;
       let at = now - age;
-      if (age >= duration * 1000 || value.x < 0 || value.y < 0 || value.x > bounds.width || value.y > bounds.height) continue;
+      if (age >= duration * 1000) continue;
+      // The surface can be smaller than the monitor (Windows keeps it clear of
+      // the taskbar). Never join the exit and re-entry with a straight line.
+      if (value.x < 0 || value.y < 0 || value.x > bounds.width || value.y > bounds.height) { left = true; continue; }
       const previous = points.last();
       // Distance is deliberately unrestricted: a fast same-screen flick is a
       // continuous stroke. Batched samples already carry the host's actual
       // sampling boundaries; IPC delay must not create another break locally.
       // Retain gap detection only for the legacy single-point protocol.
-      const disconnected = value.break === true || !previous || (!batched && at - previous.at > 180);
+      const disconnected = value.break === true || left || !previous || (!batched && at - previous.at > 180);
       // Batches can spend different amounts of time in IPC. Their local now-age
       // estimate may move backwards despite increasing host sequence numbers.
       // Genuine clock resets are already signalled by the host generation/break.
       if (!disconnected) at = Math.max(at, previous.at);
       const point = { x: value.x, y: value.y, at, break: disconnected };
+      left = false;
       if (disconnected) carry = 0; else emitSparks(previous, point, now);
       points.push(point); accepted = true;
     }

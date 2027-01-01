@@ -8,6 +8,7 @@ const { spawn } = require('node:child_process');
 const { DEFAULT_SETTINGS, EXPRESSION_KEYS, SKIN_KEYS, POSE_KEYS, sanitizeAppearance, sanitizeSettings, freeBounds, restoreBounds, recoverBounds, actionForKey, isLocalResource } = require('./host-policy.cjs');
 const { createTrayImage, createAppImage } = require('./tray-icon.cjs');
 const {createDesktopPointer,POINTER_INTERVAL_MS,DRAG_INTERVAL_MS}=require('./desktop-pointer.cjs');
+const {pointInWindow,pointInWindowFrame,dragPoint}=require('./display-frame.cjs');
 const {createDragLifecycle}=require('./drag-lifecycle.cjs');
 const {createTopmostController}=require('./window-layer.cjs');
 const {createWindowShape}=require('./window-shape.cjs');
@@ -395,11 +396,13 @@ async function createWindow() {
   desktopPointer=createDesktopPointer({
     readCursor:()=>screen.getCursorScreenPoint(),getBounds:()=>characterBounds??pet.getBounds(),
     constrainBounds:bounds=>bounds,
+    locate:(point,bounds,grip)=>viewport?.clipped?pointInWindowFrame(screen,pet,point):dragPoint(screen,point,bounds,
+      box=>screen.getDisplayMatching(freeBounds(planViewport(box,screen.getAllDisplays()).native)),grip),
     setPosition:(x,y)=>placePet({x,y}),
     sendPointer:payload=>{
-      const bounds=pet.getContentBounds(),localX=payload.x-bounds.x,localY=payload.y-bounds.y;
-      send('pet:pointer',{...payload,localX,localY,width:bounds.width,height:bounds.height,
-        inside:localX>=0&&localY>=0&&localX<bounds.width&&localY<bounds.height});
+      const {content,localX,localY}=pointInWindow(screen,pet,payload);
+      send('pet:pointer',{...payload,x:content.x+localX,y:content.y+localY,localX,localY,width:content.width,height:content.height,
+        inside:localX>=0&&localY>=0&&localX<content.width&&localY<content.height});
     },onDragEnd:saveSettings,
     onDragState:active=>{send('pet:drag-state',active);pollPointer(active);},
   });

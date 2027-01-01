@@ -23,6 +23,7 @@ function frame(now) {
   if (snapshot.points.length || snapshot.sparks.length) {
     previousBounds = drawTrail(context, snapshot, now);
     frameId = requestAnimationFrame(frame);
+    bridge?.frame?.();
   }
 }
 function receive(packet) {

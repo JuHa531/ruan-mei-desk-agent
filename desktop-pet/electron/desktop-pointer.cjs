@@ -2,13 +2,16 @@
 'use strict';
 const {freeBounds,pointerPayload}=require('./host-policy.cjs');
 const POINTER_INTERVAL_MS=16,DRAG_INTERVAL_MS=4;
-function createDesktopPointer({readCursor,getBounds,setPosition,sendPointer,onDragEnd=()=>{},onDragState=()=>{},now=Date.now,constrainBounds=freeBounds}){
+function createDesktopPointer({readCursor,getBounds,setPosition,sendPointer,onDragEnd=()=>{},onDragState=()=>{},now=Date.now,constrainBounds=freeBounds,locate=point=>point}){
   let drag=null,sequence=0,pending=null,lastSent=null;
   const valid=point=>point&&Number.isFinite(point.x)&&Number.isFinite(point.y);
   function move(point){
     if(!drag||!valid(point))return;
-    const next=constrainBounds({...drag.bounds,x:drag.bounds.x+point.x-drag.point.x,y:drag.bounds.y+point.y-drag.point.y});
     const current=getBounds();
+    // Monitors with different scaling have different DIP frames. The host maps
+    // the cursor into the frame the pet is shown in, keeping the grip in place.
+    const at=locate(point,current,drag.grip);
+    const next=constrainBounds({...drag.bounds,x:at.x+drag.grip.x,y:at.y+drag.grip.y});
     if(next.x!==current.x||next.y!==current.y)setPosition(next.x,next.y);
   }
   function sample(point=readCursor()){
@@ -25,7 +28,11 @@ function createDesktopPointer({readCursor,getBounds,setPosition,sendPointer,onDr
   function cancelDrag(){if(drag){drag=null;onDragState(false);}}
   return {
     sample,
-    startDrag(point=readCursor()){if(valid(point)&&!drag){drag={point:{x:point.x,y:point.y},bounds:getBounds()};onDragState(true);}},
+    startDrag(point=readCursor()){
+      if(!valid(point)||drag)return;
+      const bounds=getBounds(),at=locate(point,bounds,null);
+      drag={bounds,grip:{x:bounds.x-at.x,y:bounds.y-at.y}};onDragState(true);
+    },
     endDrag(point=readCursor()){if(!drag)return;move(point);drag=null;onDragState(false);onDragEnd();},
     cancelDrag,
     acknowledge(id){if(pending?.id===id)pending=null;},

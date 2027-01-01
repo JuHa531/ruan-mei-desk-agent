@@ -191,3 +191,15 @@ test('many disjoint or fast zigzag strokes stay within a global paint budget and
     assert.ok(result.x <= 100 && result.x + result.width >= 15900);
   }
 });
+
+test('a path that leaves the surface near the taskbar is never joined by a straight line', () => {
+  const state = createTrailState({ epochNow: () => 0 }), screen = { width: 1708, height: 912 };
+  // Down into the taskbar strip, along it, and back up 900 DIPs further right.
+  state.receive({ generation: 1, points: [point(200, 880, 1, 80, true), point(200, 905, 2, 64), point(500, 940, 3, 48), point(900, 940, 4, 32), point(1100, 905, 5, 16), point(1100, 870, 6, 0)] }, 1000, screen);
+  const { points } = state.frame(1000);
+  assert.deepEqual(points.map(({ x, break: cut }) => [x, cut]), [[200, true], [200, false], [1100, true], [1100, false]]);
+  // The exit can also fall at the end of one batch and the return in the next.
+  state.receive({ generation: 1, points: [point(1100, 930, 7, 0)] }, 1016, screen);
+  state.receive({ generation: 1, points: [point(700, 900, 8, 0), point(690, 890, 9, 0)] }, 1032, screen);
+  assert.deepEqual(state.frame(1032).points.slice(-2).map(({ x, break: cut }) => [x, cut]), [[700, true], [690, false]]);
+});

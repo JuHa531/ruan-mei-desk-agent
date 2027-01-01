@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAction, advance, createMotionRequests, createPetState} from '../renderer/state.mjs';
-import {rememberPaintedScene} from '../renderer/action-motion.mjs';
+import {rememberPaintedScene, coastTime} from '../renderer/action-motion.mjs';
 import {SHOW_PROFILE, showAttachment} from '../renderer/golden-show-motion.mjs';
 import {faceJoints} from '../renderer/golden-face-bones.mjs';
 import {sampleShowFrame} from '../renderer/golden-show-rig.mjs';
@@ -13,7 +13,7 @@ const seatedState = pose => ({...createPetState(), characterProfile:SHOW_PROFILE
 const poseRequest = id => ({source:'manual', action:{type:'pose', id}});
 
 test('the seated rig handles interruptions every 24 frames throughout every action', async () => {
-  const result = await auditSeatedMotion({framesPerSecond:60, secondsAfterSwitch:1});
+  const result = await auditSeatedMotion({framesPerSecond:60, secondsAfterSwitch:3});
   assert.ok(result.sequences >= 210);
   assert.ok(result.maxSwitchDegrees < 1e-7, JSON.stringify(result));
   assert.ok(result.maxJointDegreesPerFrame < 13, JSON.stringify(result));
@@ -141,13 +141,66 @@ test('wall-clock transition duration stays in range when usage speed changes', (
     const state = seatedState(from);
     const settings = {actionSpeed:.6, poseTransition:!reduced};
     applyAction(state, {type:'pose', id:'tea'}, settings);
-    const expected = (from === 'idle' ? .6 : .5) - (reduced ? .05 : 0);
-    assert.equal(state.poseMotion.duration, expected);
+    const expected = state.poseMotion.duration;
+    if (reduced) assert.equal(expected, .55);
+    else assert.ok(expected >= .6 && expected <= 1.15, from + ': ' + expected);
     for (let i = 0; i < Math.round(expected / dt) + 1; i++) {
       advance(state, dt, {...settings, actionSpeed:i % 2 ? .6 : 1.6});
     }
     assert.equal(state.poseMotion, null);
     assert.equal(sampleShowFrame(state).scene.prop.kind, 'cup');
+  }
+});
+
+test('a longer carry takes longer, and the short setting keeps one brisk length', () => {
+  const duration = (pose, seconds, to, settings = setting) => {
+    const state = seatedState(pose);
+    for (let i = 0; i < seconds / dt; i++) advance(state, dt, setting);
+    applyAction(state, {type:'pose', id:to}, settings);
+    return state.poseMotion.duration;
+  };
+  assert.ok(duration('tea', 5, 'idle') > duration('tea', .5, 'idle') + .3);
+  assert.ok(duration('tea', 5, 'cake') > duration('idle', 1, 'cake') + .3);
+  for (const [seconds, least, most] of [[.3, 1.25, 1.4], [5, 2.5, 2.9]]) {
+    const value = duration('tea', seconds, 'cake');
+    assert.ok(value >= least && value <= most, 'coffee to cake is unhurried: ' + value);
+  }
+  assert.equal(duration('tea', 5, 'idle', {...setting, poseTransition:false}), .55);
+});
+
+test('an interrupted hand keeps its speed and direction, then settles without drifting', () => {
+  assert.equal(coastTime(0), 0);
+  assert.ok(Math.abs(coastTime(.001) - .001) < 1e-6);
+  assert.equal(coastTime(5), coastTime(.24));
+  // [start pose, seconds, interruptions as [frames until the next one, pose]]
+  const cases = [['tea',2.6,[[360,'idle']]], ['tea',13.6,[[360,'cake']]], ['cake',5,[[360,'idle']]],
+    ...[24, 36, 48].map(wait => ['tea',5,[[wait,'idle'],[360,'tea']]]),
+    ...[27, 45].map(wait => ['tea',5,[[wait,'idle'],[wait,'tea'],[360,'cake']]])];
+  for (const [pose, seconds, changes] of cases) {
+    const state = seatedState(pose);
+    const paint = () => {
+      const frame = sampleShowFrame(state, setting);
+      rememberPaintedScene(state, frame.scene);
+      return frame.arms.map(arm => arm.grip.slice(0, 2));
+    };
+    for (let i = 0; i < seconds / dt; i++) advance(state, dt, setting);
+    let grips = paint(), velocity = null, largest = 0;
+    const step = () => {
+      advance(state, dt, setting);
+      const next = paint();
+      const now = next.map((point, i) => point.map((v, k) => (v - grips[i][k]) / dt));
+      const change = velocity ? Math.max(...now.map((v, i) => Math.hypot(v[0] - velocity[i][0], v[1] - velocity[i][1]))) : 0;
+      grips = next; velocity = now;
+      return change;
+    };
+    step(); step();
+    for (const [frames, id] of changes) {
+      applyAction(state, {type:'pose', id}, setting);
+      largest = Math.max(largest, step());
+      for (let i = 1; i < frames; i++) step();
+    }
+    assert.ok(largest < 40, JSON.stringify([pose, seconds, changes, largest]));
+    assert.equal(state.poseMotion, null);
   }
 });
 

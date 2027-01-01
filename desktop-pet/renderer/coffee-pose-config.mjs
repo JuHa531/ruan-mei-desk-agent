@@ -20,9 +20,10 @@ export const COFFEE_POSE = Object.freeze({
   headTrackingMouthX: 572.0672066315542,
   raisedReleaseBlend: Object.freeze([.60, .90]),
   raisedReleaseEaseOut: .15,
-  raisedCupToCakeReleaseAt: .54,
-  cupToCakeDuration: .54,
-  cupToCakeFadeStart: .63,
+  // Coffee to cake: set the cup down, then bring in the plate, each at its own pace.
+  cupToCakeSetDownSeconds: .50,
+  cupToCakePixelsPerSecond: 165,
+  cupToCakePickUpSeconds: .80,
   cakeToCupReleaseAt: .70,
   gaze: Object.freeze([-.16, 1]),
   eyeCloseSeconds: .42,

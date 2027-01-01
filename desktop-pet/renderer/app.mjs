@@ -219,7 +219,9 @@ function samplePointer(event) {
 canvas.addEventListener('pointermove', event => {
   const samples = event.getCoalescedEvents?.();
   const latest = samples?.length ? samples[samples.length-1] : event;
-  samplePointer({localX:latest.clientX,localY:latest.clientY,width:innerWidth,height:innerHeight,sampledAt:performance.timeOrigin+latest.timeStamp});
+  // The host stamps its samples with the system clock, which Windows corrects
+  // while the page's own clock keeps running. Use one clock for both sources.
+  samplePointer({localX:latest.clientX,localY:latest.clientY,width:innerWidth,height:innerHeight,sampledAt:Date.now()-(performance.now()-latest.timeStamp)});
   trackDrag(latest.screenX, latest.screenY);
   interactions.sample(interactionPoint(latest));
 });

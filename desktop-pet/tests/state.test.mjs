@@ -125,3 +125,13 @@ test('cursor mapping keeps its original canvas anchor at every aspect ratio and 
     }
   }
 });
+
+test('a corrected system clock cannot freeze the gaze on its last position',()=>{
+  const state=createPetState(),tracking=createPointerTracking(state,{gazeX:300,gazeY:400});
+  const view={width:600,height:800,viewport:{characterX:0,characterY:0,characterWidth:600,characterHeight:800}};
+  assert.equal(tracking.sample({localX:600,localY:800,...view,sampledAt:50_000}),true);
+  assert.equal(tracking.sample({localX:0,localY:0,...view,sampledAt:49_900}),false,'late samples still lose');
+  assert.equal(tracking.sample({localX:0,localY:0,...view,sampledAt:47_750}),true,'the clock was set back by 2.25 seconds');
+  advance(state,1/60);assert.deepEqual(state.gaze,{x:-1,y:-1});
+  assert.equal(tracking.sample({localX:600,localY:800,...view,sampledAt:47_766}),true);
+});
