@@ -28,13 +28,23 @@ python -m venv .venv
 
 Ollama 需准备本地模型；角色配置见 `ruanmei.Modelfile`。语音使用独立的 GPT-SoVITS / SenseVoice 环境，
 参考音频和模型路径需自行配置。可复制 `voice/voices.example.json` 为 `voice/voices.json` 后填写本机路径。
-使用一键启动脚本时，请先调整其中的 Python、GPT-SoVITS、FFmpeg 等本机路径。
+使用一键启动脚本前，请先把下面几处改成本机路径：
+
+| 文件 | 要改的内容 |
+| --- | --- |
+| `启动阮梅.bat` | `python.exe` 路径、工作目录 `WORKDIR` |
+| `启动语音.ps1` | `$GsRoot`、`$GsPython`、`$AdPython` |
+| `voice/asr_server.py` | `FFMPEG`、`MODELSCOPE_CACHE` |
+
+首次启动后，在「设置 → 模型与 API」填写 API 密钥（使用本地 Ollama 模型则不需要），再点顶栏「权限」设定安全词。
+密钥、安全词、习惯、提醒和听歌记录不在仓库中，换电脑后需要重新设置或积累。
 
 桌宠组件需另外构建；安装 Node.js 22+ 后执行：
 
 ```powershell
 cd desktop-pet
 npm ci
+npx install-electron
 npm test
 npm run package
 ```
@@ -43,7 +53,7 @@ npm run package
 桌宠自动问候和点击互动的54条生成音频已随仓库提供，构建后即可使用；修改台词后可在配置好本机TTS后运行
 `npm run prepare:voices` 重新生成。详见 [桌宠说明](desktop-pet/README.md)。
 
-角色语音：仓库自带阮·梅参考音频，角色 GPT 权重在 [Release](https://github.com/JuHa531/ruan-mei-desk-agent/releases/tag/voice-v1) 中，
+角色语音：仓库自带阮·梅参考音频，**不包含角色 GPT 权重**（目前没有公开下载），
 配置步骤见 [语音配置](VOICE.md#使用阮梅角色语音)。**语音素材仅供个人学习研究，禁止商业及任何盈利用途，后果自负，详见 [免责声明](DISCLAIMER.md)。**
 
 英文音色重建使用可选独立环境，配置模板为 `voice/english.example.json`，路径与权重需按本机填写；

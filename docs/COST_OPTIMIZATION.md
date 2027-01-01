@@ -22,7 +22,7 @@ Build it with:
 python scripts\build_economy_training.py
 ```
 
-The default output is `G:\ai\data\story_economy_v11.jsonl`.
+The default output is `H:\ai\data\story_economy_v11.jsonl`.
 
 ## Runtime prompt
 

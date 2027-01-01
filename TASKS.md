@@ -28,7 +28,7 @@
 ## 开始前：先备齐这些东西
 
 - [ ] **确认硬盘**：F 盘或 G 盘有 40GB 以上空闲。C 盘只剩 8.5GB，不够用
-- [ ] **准备文件目录**：在 G 盘建好 `G:\ai\voice\ref\`，后面参考音频放这里
+- [ ] **准备文件目录**：在 G 盘建好 `H:\ai\voice\ref\`，后面参考音频放这里
 - [ ] **想清楚一个问题**：你希望这个 AI 具体帮你做什么？写下来，后面所有决策都靠它
 - [ ] **准备原始素材**（第 2 阶段才用，可以先攒着）
   - 想让它"说话像我"：你自己的文字，目标几万字
@@ -41,11 +41,11 @@
 - [ ] **0.1 跑环境变量脚本** — 必做
 
 ```powershell
-cd C:\Users\user\Documents\Codex\2026-10-06\wo\outputs\local-ai-toolkit\scripts
+cd <项目目录>\scripts
 powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 ```
 
-完成标准：输出里看到 5 个环境变量指向 `G:\ai\...`，并打印 G 盘剩余空间。
+完成标准：输出里看到 5 个环境变量指向 `H:\ai\...`，并打印 G 盘剩余空间。
 
 - [ ] **0.2 重开窗口让变量生效** — 必做
 
@@ -55,7 +55,7 @@ powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 echo $env:HF_HOME
 ```
 
-完成标准：输出 `G:\ai\hf-cache`。如果为空，说明 0.1 没跑成功或没重开窗口。
+完成标准：输出 `H:\ai\hf-cache`。如果为空，说明 0.1 没跑成功或没重开窗口。
 
 - [ ] **0.3 确认磁盘余量** — 必做
 
@@ -133,18 +133,18 @@ open-webui serve
 路线 A，用你写过的文字，不需要标注：
 
 ```powershell
-python scripts\prepare_data.py completion --src 你的笔记.md --out G:\ai\data\style.jsonl
+python scripts\prepare_data.py completion --src 你的笔记.md --out H:\ai\data\style.jsonl
 ```
 
 路线 B，照 `data\template_instruction.jsonl` 的格式自己写问答对（每行一个 JSON，
 `instruction` 写情境、`output` 写你会怎么回答），写到 200 条左右再进入 2.3。
 
-完成标准：`G:\ai\data\` 下有一个 jsonl 文件。
+完成标准：`H:\ai\data\` 下有一个 jsonl 文件。
 
 - [ ] **2.3 数据体检** — 必做
 
 ```powershell
-python scripts\prepare_data.py check --src G:\ai\data\train.jsonl
+python scripts\prepare_data.py check --src H:\ai\data\train.jsonl
 ```
 
 完成标准：脚本给出的建议是"可以认真跑一轮"。如果提示少于 100 条，先补充数据，
@@ -208,19 +208,19 @@ bitsandbytes 0.50.2 四比特前向成功 / unsloth 2026.10.2 / xformers 0.0.35 
 - [ ] **3.5 先用小模型跑通全流程** — 必做
 
 ```powershell
-D:\ai\envs\llm\python.exe scripts\train_qlora.py --data G:\ai\data\train.jsonl --out G:\ai\out\dryrun --model unsloth/Qwen3-1.7B-unsloth-bnb-4bit
+D:\ai\envs\llm\python.exe scripts\train_qlora.py --data H:\ai\data\train.jsonl --out H:\ai\out\dryrun --model unsloth/Qwen3-1.7B-unsloth-bnb-4bit
 ```
 
-完成标准：跑完并生成 `G:\ai\out\dryrun\adapter\`。这一步只是为了确认流程没坑，
+完成标准：跑完并生成 `H:\ai\out\dryrun\adapter\`。这一步只是为了确认流程没坑，
 效果好不好先不管，约 20 分钟。
 
 - [ ] **3.6 换 4B 正式训练** — 必做
 
 ```powershell
-D:\ai\envs\llm\python.exe scripts\train_qlora.py --data G:\ai\data\train.jsonl --out G:\ai\out\run1
+D:\ai\envs\llm\python.exe scripts\train_qlora.py --data H:\ai\data\train.jsonl --out H:\ai\out\run1
 ```
 
-完成标准：`G:\ai\out\run1\adapter\` 里出现模型文件。
+完成标准：`H:\ai\out\run1\adapter\` 里出现模型文件。
 
 - [ ] **3.7 盯住两个数字** — 必做
 
@@ -239,7 +239,7 @@ D:\ai\envs\llm\python.exe scripts\train_qlora.py --data G:\ai\data\train.jsonl -
 - [ ] **4.1 导出 GGUF** — 必做
 
 ```powershell
-python scripts\export_gguf.py --adapter G:\ai\out\run1\adapter --out G:\ai\out\run1\gguf
+python scripts\export_gguf.py --adapter H:\ai\out\run1\adapter --out H:\ai\out\run1\gguf
 ```
 
 完成标准：`gguf` 目录里出现 `.gguf` 文件和 `Modelfile`。
@@ -247,7 +247,7 @@ python scripts\export_gguf.py --adapter G:\ai\out\run1\adapter --out G:\ai\out\r
 - [ ] **4.2 导入 Ollama** — 必做
 
 ```powershell
-ollama create my-ai -f G:\ai\out\run1\gguf\Modelfile
+ollama create my-ai -f H:\ai\out\run1\gguf\Modelfile
 ollama run my-ai
 ```
 
@@ -284,7 +284,7 @@ ollama pull qwen3:4b
 
 - [ ] **5.2 准备参考音频** — 必做
 
-放到 `G:\ai\voice\ref\`。要求：5~10 秒、单人、无背景音乐、无混响。
+放到 `H:\ai\voice\ref\`。要求：5~10 秒、单人、无背景音乐、无混响。
 **并把这 5~10 秒里说的那句话逐字抄下来**，一会儿要填进配置，抄错会串音。
 
 如果你用的是动画、游戏角色的素材，几乎都带 BGM 和音效，需要先过一遍整合包自带的
@@ -398,7 +398,7 @@ disgusted/melancholic/surprised/calm）和中文别名都能直接用，还能�
   设置 → 隐私和安全性 → 麦克风，三个开关都打开；或者以管理员身份运行
   toolkit 目录里的 `修复麦克风权限.bat`。改完把梅梅窗口完全关掉再开
 
-**这一阶段的边界**：梅梅只写工作目录（默认 `C:\Users\user\Documents\rm-workspace`），
+**这一阶段的边界**：梅梅只写工作目录（默认 `%USERPROFILE%\Documents\rm-workspace`），
 越界会被拒绝。要处理别的盘的文件，先在界面的「外观 → 额外只读目录」里把它加上（只读）。
 
 ---

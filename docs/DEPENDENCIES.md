@@ -37,4 +37,4 @@
 D1 英文可选环境：`D:/ai/envs/meimei-english` 是原 tts Python 创建的 `--system-site-packages` venv，复用 Torch/CUDA；独立安装 `qwen-tts==0.1.1`、`transformers==4.57.3`、`accelerate==1.12.0`、`sox==1.5.0`，不更改原 tts 环境的版本。
 模型为 Qwen/Qwen3-TTS-12Hz-0.6B-Base（revision `5d83992436eae1d760afd27aff78a71d676296fc`）及其 speech_tokenizer；另复用 v2ProPlus、CNHuBERT、原 warm 参考。无需新增监听端口或上传参考录音。
 配置模板 `voice/english.example.json`；可选配置 `voice/english.local.json`。`doctor.py` 检查独立环境和权重是否齐全；`logs/english-worker.log` 记录故障与显存释放。12Hz 分支不使用导入时提示缺少的 SoX 可执行文件。
-本机英文配置现使用 `D:/ai/models/Qwen3-TTS-12Hz-0.6B-Base` 的 NVMe 副本；33 个文件与原 `G:/ai/voice/models/Qwen3-TTS-12Hz-0.6B-Base` SHA256 一致，原文件未迁移或删除。两份模型约各占 2.39 GiB，校验记录见 `work/english-ssd-cache-20261031.json`。
+本机英文配置现使用 `D:/ai/models/Qwen3-TTS-12Hz-0.6B-Base` 的 NVMe 副本；33 个文件与原 `H:/ai/voice/models/Qwen3-TTS-12Hz-0.6B-Base` SHA256 一致，原文件未迁移或删除。两份模型约各占 2.39 GiB，校验记录见 `work/english-ssd-cache-20261031.json`。

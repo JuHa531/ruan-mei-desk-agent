@@ -8,6 +8,8 @@ Runtime data and large local media are intentionally not committed.
 - Small UI images under `app/assets/`: background thumbnails, sticker images,
   the default background, and application icons.
 - Empty/sanitized templates under `data/`.
+- Character lore, sourced persona facts and acceptance questions under `data/persona/`,
+  and her daily profile `data/阮梅日常.md`, which the app reads at run time.
 - Example voice and appearance configuration files.
 
 ## Excluded
@@ -19,6 +21,8 @@ Runtime data and large local media are intentionally not committed.
 | `data/提醒.json` | Personal reminders. |
 | `data/提醒记录.json` | Runtime reminder history. |
 | `data/听歌记录.json` | Personal listening history. |
+| `data/聊天记录/` | Personal conversations. |
+| `data/voice_train/` | Generated fine-tuning sets. Rebuild them with `scripts/voice_data_gen.py` and `scripts/voice_data_filter.py`. |
 | `app/appearance.json` | Live local appearance state. Use `app/appearance.example.json`. |
 | `voice/voices.json` | Live voice paths and selected local weights. Use the example files. |
 | `logs/` | Runtime logs. |

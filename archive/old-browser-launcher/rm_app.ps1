@@ -8,7 +8,7 @@
 
 $ErrorActionPreference = "Continue"
 
-$Root    = "C:\Users\user\Documents\Codex\2026-10-06\wo\outputs\local-ai-toolkit"
+$Root    = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Python  = "D:\ai\envs\llm\python.exe"
 $WorkDir = Join-Path $env:USERPROFILE "Documents\rm-workspace"
 $Url     = "http://127.0.0.1:7788/"

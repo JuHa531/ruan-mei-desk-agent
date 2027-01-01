@@ -10,7 +10,12 @@ app/desktop-profile/
 data/习惯.md
 data/提醒.json
 data/提醒记录.json
+data/任务.json
+data/提醒待处理.json
 data/听歌记录.json
+data/曲库缓存.json
+data/联网用量.json
+data/聊天记录/
 app/appearance.json
 voice/voices.json
 voice/english.local.json
@@ -55,9 +60,11 @@ app/permissions.local.tmp
 # Training/evaluation workspace, caches and AI-room scratch (not needed to run MeiMei)
 desktop-pet/work/
 unsloth_compiled_cache/
-data/persona/
+data/persona/embed_cache/
 ROOM_PROGRESS.md
 .dsh-write-probe.txt
 *.bak-*
 app/assets/_icon-backup/
 *.safetensors
+data/voice_train/
+test-logs/

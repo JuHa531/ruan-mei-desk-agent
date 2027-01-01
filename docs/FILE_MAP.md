@@ -1,5 +1,7 @@
 # 文件索引
 
+回答与语音训练：`data/persona/` 保存带出处的角色原文、事实卡、30 条行为练习、40 道封存题和 15 条语音台词；`scripts/persona_dataset.py` 按场景切分并做泄漏审计；`scripts/persona_eval.py` 先锁首答再解锁原文做双人评分；`scripts/persona_feedback.py` 生成“只给反馈、不给答案”的重写候选；`scripts/voice_ab_eval.py` 做语音 A/B 随机化与门槛判定。
+
 权限与朗读：`app/agent_permissions.py` 管理三档权限、单次批准和工具限额解析；`docs/PERMISSIONS_AND_SPEECH.md` 说明批准边界、取消和完整重播规则。
 
 语音内存：`docs/VOICE_MEMORY.md` 说明启动检查点映射、重复加载跳过和识别按需加载；`scripts/test_voice_startup_memory.py` 检查加载钩子的恢复边界。
@@ -121,6 +123,11 @@ D1 英文：`voice/english_client.py`（本机子进程、缓存、故障回退�
 | `data/template_instruction.jsonl` | Minimal instruction-tuning sample in JSONL format. |
 | `data/template_notes.md` | Empty note template for source material and style extraction. |
 | `data/阮梅角色故事.md` | Four-part character backstory used for question-specific memory retrieval. |
+| `data/persona/corpus_v1.jsonl` | 逐条带出处的角色原句、叙述事实、世界观摘要与行为规则。 |
+| `data/persona/holdout_v1.jsonl` | 封存的 40 道回答验收题；不得进入训练集。 |
+| `data/persona/voice_holdout_v1.jsonl` | 15 条语音验收台词，研究说明／日常关怀／克制调侃各 5 条。 |
+| `data/persona/sources_v1.json` | 来源、版本、访问状态与覆盖缺口。 |
+| `data/persona/drills_v1.jsonl` | 研究说明／日常关怀／克制调侃各 10 条情境→回应练习。 |
 | `docs/ASSETS_AND_PRIVACY.md` | Explains excluded personal data, large media, model files, and restoration steps. |
 | `docs/CAPABILITIES.md` | Current capabilities, local verification, and known limits. |
 | `docs/COST_OPTIMIZATION.md` | Documents measured token reductions and the new context-budget strategy. |
@@ -162,6 +169,11 @@ D1 英文：`voice/english_client.py`（本机子进程、缓存、故障回退�
 | `scripts/ocr_subtitles.py` | Extracts locally OCR'd hard subtitles from story videos. |
 | `scripts/ocr_voicepack.py` | Extracts dialogue from game voice-pack recordings. |
 | `scripts/prepare_data.py` | Prepares, validates, and reports on training datasets. |
+| `scripts/persona_dataset.py` | 按场景生成回答训练集、封存验收题并做泄漏审计。 |
+| `scripts/persona_eval.py` | 首答盲评、锁定、双人评分与新旧 A/B 随机化。 |
+| `scripts/persona_feedback.py` | 先答→只给反馈→重答的候选生成，人工复核后才进训练集。 |
+| `scripts/voice_ab_eval.py` | 语音 A/B 盲听、响度对齐与门槛判定。 |
+| `scripts/test_persona_pipeline.py` | 人设数据与评测流程的离线回归测试。 |
 | `scripts/README.md` | Directory index describing every utility script and regression test. |
 | `scripts/replace_vocative.py` | Safely replaces direct-address terms while avoiding false matches inside names. |
 | `scripts/set_branding.py` | Updates the desktop icon and background image. |
@@ -200,3 +212,7 @@ D1 英文：`voice/english_client.py`（本机子进程、缓存、故障回退�
 - `docs/MODEL_API.md`：填写步骤、数据范围、语音保留与验证边界。
 - `scripts/test_model_api.py`：凭据及协议／HTTP 回归；真实密钥文件 `app/model-api.local.json` 不入 Git。
 - `scripts/test_session_lifecycle.cjs`：新会话启动、空白过滤、唤醒临时会话、历史保留和上下文隔离的实际浏览器检查。
+
+- `voice/service_gateway.py`：轻量语音网关、按需模型子进程及空闲提交内存释放；`scripts/test_voice_gateway.py`：生命周期回归。
+
+- `desktop-pet/scripts/prepare-voices.py`：读取现用台词，支持 `--only daily --force` 重生成；36句新版记录见 `work/reminder-voices-20261112`。
