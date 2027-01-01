@@ -7,7 +7,7 @@
   "default_voice": "my-voice",
   "voices": {
     "my-voice": {
-      "ref_audio_path": "G:/ai/voice/ref/my-voice.wav",
+      "ref_audio_path": "H:/ai/voice/ref/my-voice.wav",
       "text_lang": "zh",
       "use_random": false,
       "emotions": {

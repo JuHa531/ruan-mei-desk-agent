@@ -231,7 +231,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--kind', choices=['tts', 'asr'], default='tts')
     parser.add_argument('--python', default='D:/ai/envs/tts/python.exe')
-    parser.add_argument('--model-root', default='G:/ai/GPT-SoVITS/GPT-SoVITS-main')
+    parser.add_argument('--model-root', default='H:/ai/GPT-SoVITS/GPT-SoVITS-main')
     parser.add_argument('--idle-seconds', type=float, default=float(os.environ.get('RM_VOICE_IDLE_SECONDS', '60')))
     args = parser.parse_args()
     port, child_port = (9880, 9883) if args.kind == 'tts' else (9882, 9884)

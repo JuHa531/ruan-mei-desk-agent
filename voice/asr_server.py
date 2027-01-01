@@ -2,7 +2,7 @@
 r"""
 本地语音识别服务 —— 让「梅梅」能听懂你说话（全程离线，不联网）。
 
-用 funasr 的 SenseVoiceSmall 模型（约 230MB，已下载到 G:\ai\hf-cache\modelscope）。
+用 funasr 的 SenseVoiceSmall 模型（约 230MB，已下载到 H:\ai\hf-cache\modelscope）。
 语音合成在 tts_server.py（9881），这个是 9882。
 
 接口
@@ -33,7 +33,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 from local_security import LocalRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FFMPEG = r"G:\ai\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe"
+FFMPEG = r"H:\ai\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe"
 
 # 这个服务是被 desktop.py 以"隐藏控制台"的方式拉起来的，它自己再起 ffmpeg
 # （控制台程序）时，Windows 默认会新开一个黑框 —— 用户按下 🎙 就会看到一闪。
@@ -47,7 +47,7 @@ _lock = threading.Lock()          # funasr 模型不是线程安全的，串行�
 def get_model():
     global _model
     if _model is None:
-        os.environ.setdefault("MODELSCOPE_CACHE", r"G:\ai\hf-cache\modelscope")
+        os.environ.setdefault("MODELSCOPE_CACHE", r"H:\ai\hf-cache\modelscope")
         from funasr import AutoModel
         print("[加载] SenseVoiceSmall ...（第一次约 10 秒）", flush=True)
         _model = AutoModel(model="iic/SenseVoiceSmall", disable_update=True, device="cpu")

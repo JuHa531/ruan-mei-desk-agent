@@ -23,10 +23,10 @@ SenseVoice 所需模型由本机语音环境准备。启动参数和路径集中
 
 > **语音素材仅供个人学习与研究使用，严禁任何商业及盈利用途，使用后果自负。** 使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md)。
 
-仓库自带参考音频（`voice/ref/`）和桌宠的 54 条生成语音；角色 GPT 权重体积较大，放在 GitHub Release 中。
+仓库自带参考音频（`voice/ref/`）和桌宠的 54 条生成语音；角色 GPT 权重不在仓库中，目前也没有公开下载；没有权重时，文字聊天和其他功能不受影响。
 
 1. 按 [GPT-SoVITS 官方说明](https://github.com/RVC-Boss/GPT-SoVITS) 安装 GPT-SoVITS（含 PyTorch / CUDA），并下载官方预训练模型，确认 `GPT_SoVITS/pretrained_models/v2Pro/s2Gv2ProPlus.pth` 存在。
-2. 从 [Release voice-v1](https://github.com/JuHa531/ruan-mei-desk-agent/releases/tag/voice-v1) 下载 `ruanmei_refine_20261027-e10.ckpt`，放到 GPT-SoVITS 目录下的 `GPT_weights_v2/`。
+2. 把自己保存的权重备份 `ruanmei_refine_20261027-e10.ckpt` 放到 GPT-SoVITS 目录下的 `GPT_weights_v2/`。
    SHA256：`059c99b8cafd12075c925ae7685f3531b556c8e267f31a4ab0ea7ce76ebc1780`
 3. 复制 `voice/voices.example.json` 为 `voice/voices.json`。模板已填好仓库自带参考音频的相对路径和逐字转写，相对路径按项目根目录解析，不需要修改。
 4. 打开 `启动语音.ps1`，把开头的 `$GsRoot`（GPT-SoVITS 目录）、`$GsPython`（GPT-SoVITS 环境的 python.exe）、`$AdPython`（梅梅应用环境的 python.exe）改成本机路径，然后运行它启动语音服务。
@@ -81,3 +81,15 @@ QQ 音乐/QQMusic 使用中文约定读法；括号中的 Live 版本标签读�
 英文进程按需启动；首次加载较慢，内存缓存最近16条结果，空闲45秒释放模型权重，保留已导入的运行库以减少下次等待。显存不足、组件缺失或推理失败会记录日志并回退 GPT-SoVITS，失败冷却60秒。新进程预先限制 BLAS/OpenMP 线程，并在创建输入读取线程前初始化数值库，避免本机曾出现的 NumPy 导入停滞。诊断在 `/healthz` 的 english 字段及 `logs/english-worker.log`。
 
 试听选择仅覆盖样例；新文本仍可能有口音、韵律或音色偏差。本轮是接入与推理参数调整，没有训练权重。
+
+# 柔化高频（2026-12-28）
+
+用户试听后选定 D1：音色模型、参考音频、语速、停顿都不变，只把 2.5kHz 以上的高频逐渐压低，4.5kHz 起压满 3.5 dB，减轻发干发涩。
+由 `voices.json` 的 `high_soften_db` 控制，设为 0 即关闭；改后重启 9881 适配器。只处理含中文的 WAV，处理失败时使用原始音频。
+这一步不变速、不降噪，与 10 月已停用的后处理链（`post_filter`、`speed_mode=post`）无关。改动前的文件在 `work/voice-soften-20261228/before`。
+
+# 按语气微调音调（2026-12-28）
+
+用户试听后选定 F1：句内起伏不动，只按语气把整段升降最多 0.6 个半音（打趣 +0.6、开心 +0.35、关心 +0.2、安抚 -0.2、道歉/低落 -0.4、平静不变）。放大句内起伏的 E 组被否定，不要再加。
+语气由 `voice/mood_pitch.py` 按文字规则判断，拿不准归平静；`mood_pitch_client.py` 按需启动 `mood_pitch_worker.py`（TD-PSOLA，保留音色和长度），空闲 30 分钟退出，失败或超时使用原始音频。
+开关是 `voices.json` 的 `mood_pitch.enabled`，改后重启 9881 适配器。日志 `logs/mood-pitch.log`，改动前的文件在 `work/voice-mood-20261228/before`。

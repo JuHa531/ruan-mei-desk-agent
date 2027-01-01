@@ -9,6 +9,11 @@
 #
 # Ollama 是 Windows 服务，开机自动运行，不用手动起。
 
+# 可选参数 -GptWeights refine|persona（或环境变量 MEIMEI_GPT_WEIGHTS）：
+#   refine  = ruanmei_refine_20261027-e10.ckpt（默认，沿用至今）
+#   persona = ruanmei_persona_20261125_clean-e5.ckpt（11-25 训练，供试听对比）
+param([string]$GptWeights = "")
+
 $ErrorActionPreference = "Stop"
 $VoiceStartupMutex = New-Object System.Threading.Mutex($false, "Local\MeiMeiVoiceStartup")
 try { $VoiceStartupOwned = $VoiceStartupMutex.WaitOne(0) }
@@ -19,7 +24,7 @@ if (-not $VoiceStartupOwned) {
     exit 0
 }
 
-$GsRoot   = "G:\ai\GPT-SoVITS\GPT-SoVITS-main"
+$GsRoot   = "H:\ai\GPT-SoVITS\GPT-SoVITS-main"
 $GsPython = "D:\ai\envs\tts\python.exe"
 $AdPython = "D:\ai\envs\meimei-app\Scripts\python.exe"
 $VoiceDir = Join-Path $PSScriptRoot "voice"
@@ -39,7 +44,7 @@ if (Test-Port 9880) {
     Write-Host "  [跳过] GPT-SoVITS 已在运行（9880）" -ForegroundColor Yellow
 } else {
     Write-Host "  [启动] GPT-SoVITS（首次调用要预热约 5 分钟）"
-    Start-Process -FilePath $AdPython -ArgumentList ('"{0}"' -f $Gateway), "--kind", "tts" `
+    Start-Process -FilePath $AdPython -ArgumentList ('"{0}"' -f $Gateway), "--kind", "tts", "--idle-seconds", "1800" `
         -WorkingDirectory $GsRoot -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $LogDir "gptsovits.stdout.log") `
         -RedirectStandardError (Join-Path $LogDir "gptsovits.stderr.log")
@@ -81,7 +86,7 @@ for ($i = 0; $i -lt 30; $i++) {
 # $UseFinetune = $true   -> 加载精调权重（当前选择，2026-10-20 重训）
 #
 # 2026-10-20 用「阮梅全语音」+「苏州博物馆导览语音」重训：
-# 341 条、25.9 分钟；A/B 试听样本在 G:\ai\voice\ab\。
+# 341 条、25.9 分钟；A/B 试听样本在 H:\ai\voice\ab\。
 # 新权重合成同一句：转写完整、静音段约 -93 dB（旧素材是 -29~-35 dB），
 # 不再有之前那层明显的背景音乐底噪。要回退零样本，把这里改回 $false。
 $UseFinetune = $true
@@ -91,7 +96,17 @@ if ($ok9880 -and -not $UseFinetune) {
 }
 
 if ($ok9880 -and $UseFinetune) {
-    $gpt = "GPT_weights_v2/ruanmei_refine_20261027-e10.ckpt"
+    $GptChoices = @{
+        refine  = "GPT_weights_v2/ruanmei_refine_20261027-e10.ckpt"
+        persona = "GPT_weights_v2/ruanmei_persona_20261125_clean-e5.ckpt"
+    }
+    if (-not $GptWeights) { $GptWeights = $env:MEIMEI_GPT_WEIGHTS }
+    if (-not $GptWeights) { $GptWeights = "refine" }
+    if (-not $GptChoices.ContainsKey($GptWeights)) {
+        throw "未知的 -GptWeights：$GptWeights（可选 refine / persona）"
+    }
+    $gpt = $GptChoices[$GptWeights]
+    Write-Host "  GPT 权重：$GptWeights ($gpt)"
     $sov = "GPT_SoVITS/pretrained_models/v2Pro/s2Gv2ProPlus.pth"
     foreach ($pair in @(@('GPT', $gpt), @('SoVITS', $sov))) {
         # Keep already-loaded weights resident instead of loading them twice.

@@ -54,6 +54,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'app'))
 from local_security import LocalRequestHandler
 from role_prosody import role_emotion
+from opening_trim import trim_stray_openings
+from mood_pitch_client import apply_mood_pitch
 
 
 # ---------------------------------------------------------------------------
@@ -226,6 +228,48 @@ def polish_audio(cfg, vcfg, data, speed):
         sys.stderr.write("[语音后处理] ffmpeg 失败，保留原始音频：%s\n" % detail)
     except Exception as e:
         sys.stderr.write("[语音后处理] 跳过，保留原始音频：%s\n" % e)
+    return data
+
+
+def soften_highs(cfg, vcfg, data, text):
+    """按 high_soften_db 压低 2.5kHz 以上的高频（4.5kHz 起到满量），减轻发干发涩。
+
+    只改频响，不变速、不降噪、不改音量包络。纯英文走另一套模型，没有试听过，不处理。
+    任何失败或长度变化都返回原始音频，不影响出声。
+    """
+    try:
+        depth = max(0.0, min(abs(float(vcfg.get("high_soften_db") or 0)), 6.0))
+    except (TypeError, ValueError):
+        return data
+    exe = ffmpeg_exe(cfg)
+    if not depth or not exe or not re.search(r"[\u3400-\u9fff]", text):
+        return data
+    try:
+        import io
+        import wave
+        with wave.open(io.BytesIO(data)) as w:
+            frames, lead = w.getnframes(), round(w.getframerate() * 0.02)
+    except (EOFError, OSError, ValueError, wave.Error):
+        return data
+    # 滤波器自带 0.02 秒延迟，首尾按采样点裁齐，保证长度和停顿不变。
+    curve = "if(lt(f,2500),0,if(gt(f,4500),-%.2f,-%.2f*log(f/2500)/log(1.8)))" % (depth, depth)
+    cmd = [exe, "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
+           "-af", "firequalizer=gain='%s':delay=0.02,atrim=start_sample=%d:end_sample=%d"
+           % (curve, lead, lead + frames),
+           "-c:a", "pcm_s16le", "-f", "wav", "pipe:1"]
+    try:
+        proc = subprocess.run(cmd, input=data, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=30,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if proc.returncode == 0 and proc.stdout:
+            out = fix_wav_stream_sizes(proc.stdout)
+            before, after = wav_duration(data), wav_duration(out)
+            if before and after and abs(before - after) < 0.001:
+                return out
+        sys.stderr.write("[柔化高频] 未生效，保留原始音频：%s\n"
+                         % proc.stderr.decode("utf-8", "replace")[:200])
+    except (OSError, subprocess.SubprocessError) as e:
+        sys.stderr.write("[柔化高频] 跳过，保留原始音频：%s\n" % e)
     return data
 
 
@@ -893,8 +937,13 @@ class Handler(LocalRequestHandler):
             if issue:
                 raise RuntimeError("合成音频未通过检查（%s），请重试；文字回复已保留。" % issue)
             if media_type == 'wav':
+                # 固定种子下，模型常在正文前多发一声「呵」和一口气；只剪掉文字里没有的这段。
+                if vcfg.get('trim_stray_opening', voice_name == 'ruanmei'):
+                    audio = trim_stray_openings(audio, str(payload.get('text') or text).split('\n'))
                 audio=space_speech_pauses(audio,text,vcfg.get('pause_padding_seconds',0),
                                           vcfg.get('opening_pause_seconds',0), breath_guard=(voice_name == 'ruanmei'))
+                audio = soften_highs(self.cfg, vcfg, audio, text)
+                audio, _ = apply_mood_pitch(vcfg.get("mood_pitch") or {}, audio, text)
         except RuntimeError as e:
             self._json({"error": str(e)}, 502)
             return
@@ -929,6 +978,8 @@ def do_say(cfg, args):
         audio = polish_audio(cfg, vcfg, audio, float(vcfg.get("speed", 1.0)))
     audio=space_speech_pauses(audio,say_text,vcfg.get('pause_padding_seconds',0),
                               vcfg.get('opening_pause_seconds',0), breath_guard=(name == 'ruanmei'))
+    audio = soften_highs(cfg, vcfg, audio, say_text)
+    audio, _ = apply_mood_pitch(vcfg.get("mood_pitch") or {}, audio, say_text)
     with open(args.say_out, "wb") as f:
         f.write(audio)
     print(f"[完成] {len(audio) / 1024:.0f} KB 已写入 {os.path.abspath(args.say_out)}")
