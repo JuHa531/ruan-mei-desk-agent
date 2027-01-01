@@ -19,7 +19,7 @@ OCR 从字幕/画面提取时，同一句话往往被记成好几个版本：
 用法
 ----
     # 1) 去重，产出干净数据和校对清单
-    python dedupe_train.py --src G:\ai\data\story.jsonl --out G:\ai\data\story_dedup.jsonl
+    python dedupe_train.py --src H:\ai\data\story.jsonl --out H:\ai\data\story_dedup.jsonl
 
     # 2) 只看会去掉哪些、保留哪些，不写文件
     python dedupe_train.py --src ... --out ... --dry-run

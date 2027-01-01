@@ -10,7 +10,7 @@ r"""
 用法
 ----
     D:\ai\envs\tts\python.exe scripts\merge_voice_dataset.py `
-        --staging G:\ai\voice\staging_20261020 --museum-minutes 12
+        --staging H:\ai\voice\staging_20261020 --museum-minutes 12
 """
 
 import argparse
@@ -60,11 +60,11 @@ def pick_even(rows, target_seconds):
 
 def main():
     ap = argparse.ArgumentParser(description="合并新语音片段到 GPT-SoVITS 数据集")
-    ap.add_argument("--old-list", default=r"G:\ai\voice\list.txt")
-    ap.add_argument("--old-dir", default=r"G:\ai\voice\dataset")
-    ap.add_argument("--staging", default=r"G:\ai\voice\staging_20261020")
-    ap.add_argument("--out-list", default=r"G:\ai\voice\list.txt")
-    ap.add_argument("--out-dir", default=r"G:\ai\voice\dataset")
+    ap.add_argument("--old-list", default=r"H:\ai\voice\list.txt")
+    ap.add_argument("--old-dir", default=r"H:\ai\voice\dataset")
+    ap.add_argument("--staging", default=r"H:\ai\voice\staging_20261020")
+    ap.add_argument("--out-list", default=r"H:\ai\voice\list.txt")
+    ap.add_argument("--out-dir", default=r"H:\ai\voice\dataset")
     ap.add_argument("--museum-minutes", type=float, default=12.0)
     args = ap.parse_args()
 

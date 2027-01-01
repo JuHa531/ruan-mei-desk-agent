@@ -25,7 +25,7 @@ from collections import Counter
 
 def main():
     ap = argparse.ArgumentParser(description="按视频标题查台词")
-    ap.add_argument("--data", default=r"G:\ai\data\story_titled.jsonl")
+    ap.add_argument("--data", default=r"H:\ai\data\story_titled.jsonl")
     ap.add_argument("--title", help="视频标题关键词，支持部分匹配")
     ap.add_argument("--first", type=int, help="只看前 N 条")
     ap.add_argument("--list", action="store_true", help="列出所有视频及条数")

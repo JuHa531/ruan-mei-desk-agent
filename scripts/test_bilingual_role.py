@@ -174,8 +174,8 @@ class BilingualRole(unittest.TestCase):
                         response=conn.getresponse();self.assertEqual(response.status,200)
                         events=[json.loads(line) for line in response.read().splitlines()];conn.close()
                         reply=''.join(e.get('content','') for e in events if e.get('type')=='text')
-                        self.assertTrue(reply.startswith('亲爱的，'))
-                        self.assertIn('《晴天》已经放上了。',reply)
+                        self.assertFalse(reply.startswith('亲爱的'), reply)      # 12-31：和聊天同一个口吻
+                        self.assertIn('《晴天》放上了。',reply)
                         self.assertGreaterEqual(reply.count('。'),2)
                         self.assertEqual(events[-1]['type'],'done')
             finally:

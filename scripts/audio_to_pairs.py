@@ -22,10 +22,10 @@ r"""
 用法
 ----
     # 1) 转成带时间轴的文本，人工过一遍（最常用）
-    python audio_to_pairs.py --src 语音素材目录 --out G:\ai\data\char.txt
+    python audio_to_pairs.py --src 语音素材目录 --out H:\ai\data\char.txt
 
     # 2) 如果是对话，顺带生成候选配对（需要人工筛选）
-    python audio_to_pairs.py --src 目录 --out G:\ai\data\char.txt --pairs G:\ai\data\char_pairs.jsonl
+    python audio_to_pairs.py --src 目录 --out H:\ai\data\char.txt --pairs H:\ai\data\char_pairs.jsonl
 
     # 3) 换模型提高准确率（默认 medium，可换 large-v3）
     python audio_to_pairs.py --src a.wav --out t.txt --model large-v3

@@ -40,11 +40,11 @@ def normalize(row):
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(description="生成精简 system 的训练集")
-    ap.add_argument("--story", default=r"G:\ai\data\story_v10.jsonl")
-    ap.add_argument("--dialogues", default=r"G:\ai\data\dialogues.jsonl")
+    ap.add_argument("--story", default=r"H:\ai\data\story_v10.jsonl")
+    ap.add_argument("--dialogues", default=r"H:\ai\data\dialogues.jsonl")
     ap.add_argument("--reactions", default=os.path.join(
         root, "data", "ruanmei_reaction_examples.jsonl"))
-    ap.add_argument("--out", default=r"G:\ai\data\story_economy_v11.jsonl")
+    ap.add_argument("--out", default=r"H:\ai\data\story_economy_v11.jsonl")
     args = ap.parse_args()
 
     inputs = [args.story, args.dialogues, args.reactions]

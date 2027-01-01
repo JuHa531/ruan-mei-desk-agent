@@ -29,15 +29,15 @@ import subprocess
 import sys
 import time
 
-ROOT = r"G:\ai\GPT-SoVITS\GPT-SoVITS-main"
+ROOT = r"H:\ai\GPT-SoVITS\GPT-SoVITS-main"
 PY = r"D:\ai\envs\tts\python.exe"
 EXP_NAME = "ruanmei"
-EXP_ROOT = r"G:\ai\GPT-SoVITS\logs"
+EXP_ROOT = r"H:\ai\GPT-SoVITS\logs"
 OPT_DIR = os.path.join(EXP_ROOT, EXP_NAME)
-WAV_DIR = "G:/ai/voice/dataset"
-LIST_FILE = "G:/ai/voice/list.txt"
+WAV_DIR = "H:/ai/voice/dataset"
+LIST_FILE = "H:/ai/voice/list.txt"
 BERT_DIR = os.path.join(ROOT, "GPT_SoVITS/pretrained_models/chinese-roberta-wwm-ext-large")
-FFMPEG_BIN = r"G:\ai\ffmpeg\ffmpeg-9.0.2-essentials_build\bin"
+FFMPEG_BIN = r"H:\ai\ffmpeg\ffmpeg-9.0.2-essentials_build\bin"
 S2G = os.path.join(ROOT, "GPT_SoVITS/pretrained_models/gsv-v2final-pretrained/s2G2333k.pth")
 
 
@@ -59,6 +59,17 @@ def run(script, env=None, extra=None):
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if p.returncode != 0:
         sys.exit("[错误] %s 退出码 %d" % (script, p.returncode))
+
+
+def merge_semantic_part(part_path, output_path):
+    # The GPT dataset reads TSV column names from the first line.
+    header = "item_name\tsemantic_audio"
+    text = Path(part_path).read_text(encoding="utf-8-sig").strip("\r\n")
+    if not text:
+        sys.exit("[错误] 语义特征为空：%s" % part_path)
+    if text.splitlines()[0] != header:
+        text = header + "\n" + text
+    Path(output_path).write_text(text + "\n", encoding="utf-8")
 
 
 def step_1a(gpu=0):
@@ -89,12 +100,13 @@ def step_1a(gpu=0):
     print("[1A] 语义 token")
     run("GPT_SoVITS/prepare_datasets/3-get-semantic.py", base)
     # i_part=0/all_parts=1 时脚本只产出带 -0 的文件；训练配置读的是合并名。
-    for src_name, dst_name in (("2-name2text-0.txt", "2-name2text.txt"),
-                               ("6-name2semantic-0.tsv", "6-name2semantic.tsv")):
-        src = os.path.join(OPT_DIR, src_name)
-        dst = os.path.join(OPT_DIR, dst_name)
-        if os.path.isfile(src):
-            shutil.copyfile(src, dst)
+    opt = Path(OPT_DIR)
+    phoneme_part = opt / "2-name2text-0.txt"
+    if phoneme_part.is_file():
+        shutil.copyfile(phoneme_part, opt / "2-name2text.txt")
+    semantic_part = opt / "6-name2semantic-0.tsv"
+    if semantic_part.is_file():
+        merge_semantic_part(semantic_part, opt / "6-name2semantic.tsv")
     print("[1A] 完成，产出：")
     for f in sorted(os.listdir(OPT_DIR)):
         print("    %s" % f)

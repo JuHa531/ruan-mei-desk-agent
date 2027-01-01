@@ -22,7 +22,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from local_security import LocalRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))

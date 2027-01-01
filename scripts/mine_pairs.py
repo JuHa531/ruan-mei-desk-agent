@@ -15,13 +15,13 @@ r"""
 用法
 ----
     # 先看会切成几块（不调用模型，最快）
-    python mine_pairs.py --src 聊天记录.txt --out G:\ai\data\raw.jsonl --dry-run
+    python mine_pairs.py --src 聊天记录.txt --out H:\ai\data\raw.jsonl --dry-run
 
     # 正式抽取（需要 Ollama 在运行）
-    python mine_pairs.py --src 聊天记录.txt --out G:\ai\data\raw.jsonl
+    python mine_pairs.py --src 聊天记录.txt --out H:\ai\data\raw.jsonl
 
     # 换模型 / 调块大小
-    python mine_pairs.py --src 邮件.txt --out G:\ai\data\mail.jsonl --model qwen3:8b --chunk 2500
+    python mine_pairs.py --src 邮件.txt --out H:\ai\data\mail.jsonl --model qwen3:8b --chunk 2500
 
 产出
 ----

@@ -14,8 +14,8 @@ r"""
 
 用法
 ----
-    python replace_vocative.py --src G:\ai\data\story_titled.jsonl \
-                               --out G:\ai\data\story_named.jsonl \
+    python replace_vocative.py --src H:\ai\data\story_titled.jsonl \
+                               --out H:\ai\data\story_named.jsonl \
                                --word 星 --to 亲爱的
 
     # 只看会改哪些，不写文件

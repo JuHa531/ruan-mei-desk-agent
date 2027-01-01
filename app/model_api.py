@@ -167,7 +167,130 @@ def request_json(url, body, headers, timeout):
         detail = error_detail(e, headers)
         raise RuntimeError('模型 API HTTP %s：%s%s' % (e.code, hints.get(e.code, '服务暂时不可用'), detail)) from None
     except (OSError, ValueError):
-        raise RuntimeError('模型 API 连接失败或响应无效，请检查网络和基础地址') from None
+        raise TransientAPIError('模型 API 连接失败或响应无效，请检查网络和基础地址') from None
+
+
+class TransientAPIError(RuntimeError):
+    """The request never got a usable answer (connection reset, timeout,
+    unreadable body); nothing was billed, so one retry is safe (r104 P03.4)."""
+
+
+class UsageError(RuntimeError):
+    """A provider error that still consumed tokens; keeps the billed usage."""
+
+    def __init__(self, text, usage=None):
+        super().__init__(text)
+        self.usage = usage
+
+
+def _int(value):
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def normalize_usage(raw):
+    """Map OpenAI/DeepSeek/Claude usage objects to one token-count dict."""
+    if not isinstance(raw, dict):
+        return None
+    details = raw.get('completion_tokens_details') or {}
+    prompt_details = raw.get('prompt_tokens_details') or {}
+    if 'input_tokens' in raw and 'prompt_tokens' not in raw:
+        hit = _int(raw.get('cache_read_input_tokens'))
+        created = _int(raw.get('cache_creation_input_tokens'))
+        prompt = _int(raw.get('input_tokens')) + hit + created
+        return {'input': prompt, 'cache_hit': hit, 'cache_miss': prompt - hit,
+                'output': _int(raw.get('output_tokens')), 'reasoning': 0,
+                'total': prompt + _int(raw.get('output_tokens'))}
+    prompt = _int(raw.get('prompt_tokens'))
+    if 'prompt_cache_hit_tokens' in raw:
+        hit = _int(raw.get('prompt_cache_hit_tokens'))
+        miss = _int(raw.get('prompt_cache_miss_tokens')) if 'prompt_cache_miss_tokens' in raw else prompt - hit
+    else:
+        hit = _int(prompt_details.get('cached_tokens') if isinstance(prompt_details, dict) else 0)
+        miss = prompt - hit
+    output = _int(raw.get('completion_tokens'))
+    reasoning = _int(details.get('reasoning_tokens') if isinstance(details, dict) else 0)
+    return {'input': prompt, 'cache_hit': hit, 'cache_miss': max(0, miss),
+            'output': output, 'reasoning': reasoning,
+            'total': _int(raw.get('total_tokens')) or prompt + output}
+
+
+USAGE_CALL_TYPES = ('route', 'main', 'review', 'rewrite', 'datagen', 'other')
+_USAGE_LOCK = threading.Lock()
+
+
+def usage_log_path():
+    custom = os.environ.get('MEIMEI_USAGE_LOG', '').strip()
+    if custom:
+        return Path(custom)
+    return Path(__file__).resolve().parent.parent / 'logs' / 'api_usage.jsonl'
+
+
+def record_usage(call_type, provider, model, usage, ok=True, path=None, now=None):
+    """Append one usage row; only counts and labels, never keys or dialogue."""
+    import datetime
+    stamp = now or datetime.datetime.now().astimezone()
+    row = {'time': stamp.isoformat(timespec='seconds'),
+           'call_type': call_type if call_type in USAGE_CALL_TYPES else 'other',
+           'provider': str(provider or ''), 'model': str(model or ''),
+           'ok': bool(ok), 'usage_reported': usage is not None}
+    for key in ('input', 'cache_hit', 'cache_miss', 'output', 'reasoning', 'total'):
+        row[key] = _int((usage or {}).get(key))
+    tag = os.environ.get('MEIMEI_USAGE_TAG', '').strip()
+    if tag:
+        row['tag'] = re.sub(r'[^\w.\-]', '_', tag)[:40]
+    target = Path(path) if path else usage_log_path()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with _USAGE_LOCK:
+            _append_line_locked(target, json.dumps(row, ensure_ascii=False) + '\n')
+    except OSError:
+        pass
+    return row
+
+
+def _append_line_locked(target, line):
+    """r104: several app processes append to the same log; a text-mode
+    append interleaved their writes (blank lines, a lone 「}」).  Take a
+    cross-process lock on a side file and write the row in one call."""
+    data = line.encode('utf-8')
+    lock_fd = os.open(str(target) + '.lock', os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        _lock_fd(lock_fd)
+        try:
+            fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_APPEND
+                         | getattr(os, 'O_BINARY', 0), 0o600)
+            try:
+                os.lseek(fd, 0, os.SEEK_END)
+                os.write(fd, data)
+            finally:
+                os.close(fd)
+        finally:
+            _unlock_fd(lock_fd)
+    finally:
+        os.close(lock_fd)
+
+
+def _lock_fd(fd):
+    if os.name == 'nt':
+        import msvcrt
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # blocks, retrying for ~10 s
+    else:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+
+def _unlock_fd(fd):
+    if os.name == 'nt':
+        import msvcrt
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_UN)
 
 
 def cloud_chat(profile, payload, timeout=120):
@@ -201,8 +324,9 @@ def cloud_chat(profile, payload, timeout=120):
                '_claude_content': blocks,
                'tool_calls': [{'id': b['id'], 'type': 'function', 'function': {'name': b['name'], 'arguments': b['input']}}
                               for b in blocks if b['type'] == 'tool_use']}
+        usage = normalize_usage(raw.get('usage'))
         if raw.get('stop_reason') == 'max_tokens':
-            raise RuntimeError('模型输出达到长度上限，请缩小本轮任务范围')
+            raise UsageError('模型输出达到长度上限，请缩小本轮任务范围', usage)
     else:
         converted = []
         for m in messages:
@@ -213,19 +337,27 @@ def cloud_chat(profile, payload, timeout=120):
                     tc['function']['arguments'] = json.dumps(tc['function']['arguments'], ensure_ascii=False)
             converted.append(item)
         body = {'model': profile['model'], 'messages': converted, 'stream': False}
+        if payload.get('no_think') and provider == 'deepseek':
+            # r187: a retry after a reasoning-only (empty body) answer asks
+            # with thinking disabled, so the tokens go to the body.
+            body['thinking'] = {'type': 'disabled'}
         if payload.get('tools'):
             body['tools'] = payload['tools']
         raw = request_json(profile['base_url'] + '/chat/completions', body,
                            {'Authorization': 'Bearer ' + profile['api_key']}, timeout)
+        usage = normalize_usage(raw.get('usage'))
         if not raw.get('choices'):
-            raise RuntimeError('模型 API 未返回回复')
+            raise UsageError('模型 API 未返回回复', usage)
         choice = raw['choices'][0]
         if choice.get('finish_reason') in ('length', 'content_filter'):
-            raise RuntimeError('模型回复被截断或拦截，请调整请求后重试')
+            raise UsageError('模型回复被截断或拦截，请调整请求后重试', usage)
         msg = {k: v for k, v in choice['message'].items()
                if k in ('role', 'content', 'tool_calls', 'reasoning_content')}
+        # r58 P6: keep the stop reason for truncation diagnosis (P05).
+        msg['_finish_reason'] = choice.get('finish_reason')
+        msg['_max_tokens'] = payload.get('max_tokens')
     if not msg.get('content') and not msg.get('tool_calls'):
-        raise RuntimeError('模型没有返回可显示的正文')
+        raise UsageError('模型没有返回可显示的正文', usage)
     for tc in msg.get('tool_calls') or []:
         try:
             args = tc['function']['arguments']
@@ -234,5 +366,5 @@ def cloud_chat(profile, payload, timeout=120):
                 raise ValueError()
             tc['function']['arguments'] = args
         except (KeyError, ValueError, TypeError):
-            raise RuntimeError('模型返回了无效的工具参数，本轮未执行') from None
-    return {'message': msg}
+            raise UsageError('模型返回了无效的工具参数，本轮未执行', usage) from None
+    return {'message': msg, 'usage': usage}

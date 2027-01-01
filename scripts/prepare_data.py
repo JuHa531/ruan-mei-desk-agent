@@ -5,10 +5,10 @@ r"""
 用法
 ----
 1) 把「原始笔记」直接变成风格数据集（不需要人工标注，可立刻训练）：
-       python prepare_data.py completion --src 我的笔记.md --out G:\ai\data\style.jsonl
+       python prepare_data.py completion --src 我的笔记.md --out H:\ai\data\style.jsonl
 
 2) 开训之前，先给已写好的指令数据集做一次体检：
-       python prepare_data.py check --src G:\ai\data\train.jsonl
+       python prepare_data.py check --src H:\ai\data\train.jsonl
 """
 
 import argparse

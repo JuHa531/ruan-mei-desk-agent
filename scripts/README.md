@@ -24,6 +24,11 @@
 | `ocr_subtitles.py` | 从剧情视频硬字幕提取文字。 |
 | `ocr_voicepack.py` | 从游戏语音界面录屏提取台词。 |
 | `prepare_data.py` | 准备和检查训练数据。 |
+| `persona_dataset.py` | 生成阮·梅回答训练集，按场景封存验收题并做泄漏审计。 |
+| `persona_eval.py` | 首答盲评：导出问题、锁定回答、双人评分与新旧 A/B。 |
+| `persona_feedback.py` | 先答→只给反馈→重答的候选生成；人工复核后才进训练集。 |
+| `voice_ab_eval.py` | 语音 A/B 盲听：15 条台词、响度对齐、随机化与门槛判定。 |
+| `test_persona_pipeline.py` | 人设数据、切分、泄漏、锁定评分和语音门槛的离线回归。 |
 | `replace_vocative.py` | 安全替换文本中的称呼。 |
 | `show_source.py` | 按视频标题反查训练台词。 |
 
@@ -51,6 +56,14 @@
 | --- | --- |
 | `smoke_office_tools.py` | 逐个运行 Office/视频工具并检查输出。 |
 | `test_agent_office.py` | 通过模型真实工具调用做端到端文件生成测试。 |
+| `api_usage_report.py` | 汇总 `logs/api_usage.jsonl` 里的云端调用用量（次数、输入/缓存命中/输出/思考 token、各调用类型占比）；支持 `--tag`、`--since/--until`、`--skip N`、`--json`。启动 app 前设 `MEIMEI_USAGE_TAG=轮次名` 可按轮次统计，`MEIMEI_USAGE_LOG` 可改日志路径。 |
+| `test_api_usage.py` | 用量记录与汇总脚本的离线单测（不调用云端）。 |
+
+## Python 单元测试
+
+`python scripts/run_unit_parallel.py --workers 4` 并行运行全部 `test_*.py`，不会访问真实模型。
+少数测试按「已选用云端 API」编写：请先在「设置 → 模型与 API」选中 DeepSeek 并填入任意字符作密钥，否则会失败。
+依赖本机评测目录 `work/` 的测试会自动跳过。
 
 ## 浏览器界面回归测试
 

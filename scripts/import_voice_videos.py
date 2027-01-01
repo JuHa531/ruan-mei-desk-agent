@@ -13,9 +13,9 @@ r"""
 
 输出
 ----
-    G:\ai\voice\staging_20261020\<source>\*.wav
-    G:\ai\voice\staging_20261020\<source>\metadata.jsonl
-    G:\ai\voice\staging_20261020\<source>\kept_list.txt
+    H:\ai\voice\staging_20261020\<source>\*.wav
+    H:\ai\voice\staging_20261020\<source>\metadata.jsonl
+    H:\ai\voice\staging_20261020\<source>\kept_list.txt
 """
 
 import argparse
@@ -34,7 +34,7 @@ import av
 import numpy as np
 from scipy.signal import resample_poly
 
-GS = r"G:\ai\GPT-SoVITS\GPT-SoVITS-main"
+GS = r"H:\ai\GPT-SoVITS\GPT-SoVITS-main"
 sys.path.insert(0, os.path.join(GS, "tools"))
 from slicer2 import Slicer  # noqa: E402
 
@@ -157,7 +157,7 @@ def main():
     ap = argparse.ArgumentParser(description="从 B 站语音视频构建 GPT-SoVITS 片段")
     ap.add_argument("--source", action="append", required=True,
                     help="name=folder，可重复，例如 all_voice=D:\\b站下载\\1382614882")
-    ap.add_argument("--outdir", default=r"G:\ai\voice\staging_20261020")
+    ap.add_argument("--outdir", default=r"H:\ai\voice\staging_20261020")
     ap.add_argument("--min-dur", type=float, default=2.5)
     ap.add_argument("--max-dur", type=float, default=12.0)
     ap.add_argument("--min-chars", type=int, default=4)

@@ -1,5 +1,6 @@
 """No paid API calls; verify credential storage and multi-turn wire formats."""
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -15,6 +16,11 @@ class ModelAPITests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        # Never let a test append to the real logs/api_usage.jsonl.
+        self.usage_log = Path(self.temp.name) / 'api_usage.jsonl'
+        env = patch.dict(os.environ, {'MEIMEI_USAGE_LOG': str(self.usage_log)})
+        env.start()
+        self.addCleanup(env.stop)
         self.store = api.Settings(Path(self.temp.name) / 'settings.json')
         self.req = {'provider': 'openai', 'base_url': 'https://api.openai.com/v1',
                     'model': 'test-model', 'api_key': 'test-secret-not-real'}
@@ -123,6 +129,7 @@ class ModelAPITests(unittest.TestCase):
                 {'id': 'call-1', 'type': 'function', 'function': {'name': 'list_dir', 'arguments': '{"path":"."}'}}]}}]}
             answer = {'choices': [{'message': {'role': 'assistant', 'content': '目录里有一份说明文件。'}}]}
             with patch.object(api, 'request_json', side_effect=[tool, answer]) as send, \
+                    patch.object(agent, 'route_turn', return_value=None), \
                     patch.object(agent, 'exec_tool', return_value='README.md') as execute:
                 events = [json.loads(line) for line in post('/api/agent', {'messages': [
                     {'role': 'user', 'content': '列出当前目录文件'}]}).splitlines()]
@@ -132,6 +139,10 @@ class ModelAPITests(unittest.TestCase):
                 wire = send.call_args.args[1]
                 self.assertEqual(wire['messages'][-1]['tool_call_id'], 'call-1')
                 self.assertIn('阮', wire['messages'][0]['content'])
+        # r77 U1: the settings test and both agent-loop calls are logged by type.
+        rows = [json.loads(line) for line in self.usage_log.read_text(encoding='utf-8').splitlines()]
+        self.assertEqual([r['call_type'] for r in rows], ['other', 'main', 'main'])
+        self.assertNotIn('test-secret', self.usage_log.read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

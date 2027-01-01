@@ -2,7 +2,7 @@
 office_tools 的自检：把每个工具真跑一遍，看有没有产出文件。
 
 用法：D:\\ai\\envs\\llm\\python.exe scripts\\smoke_office_tools.py [输出目录]
-默认输出到 C:\\Users\\user\\Documents\\rm-workspace\\_selftest（就是梅梅能写的那个工作目录）。
+默认输出到 %USERPROFILE%\\Documents\\rm-workspace\\_selftest（就是梅梅能写的那个工作目录）。
 """
 
 import os
@@ -17,7 +17,7 @@ except Exception:
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 import office_tools  # noqa: E402
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\user\Documents\rm-workspace\_selftest"
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.expanduser("~"), "Documents", "rm-workspace", "_selftest")
 os.makedirs(OUT, exist_ok=True)
 
 PP = """# 本地 AI 助手进展

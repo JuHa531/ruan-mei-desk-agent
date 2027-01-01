@@ -12,8 +12,8 @@ r"""
 
 用法
 ----
-    python add_source_titles.py --src G:\ai\data\story_merged.jsonl \
-                                --out G:\ai\data\story_titled.jsonl \
+    python add_source_titles.py --src H:\ai\data\story_merged.jsonl \
+                                --out H:\ai\data\story_titled.jsonl \
                                 --downloads "D:\b站下载"
 
 产出

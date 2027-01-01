@@ -20,7 +20,6 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
 
 
 def run_hidden(args, **kwargs):
@@ -36,7 +35,7 @@ FONT = "微软雅黑"
 
 # 视频转换用的 ffmpeg。优先用装好的完整版，退回 PATH 里的。
 FFMPEG_CANDIDATES = [
-    r"G:\ai\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe",
+    r"H:\ai\ffmpeg\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe",
     r"C:\ffmpeg\bin\ffmpeg.exe",
 ]
 
@@ -131,9 +130,8 @@ def build_pptx(path, content, title="", subtitle=""):
     from lxml import etree
     from pptx import Presentation
     from pptx.dml.color import RGBColor
-    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
     from pptx.oxml.ns import qn
-    from pptx.util import Emu, Inches, Pt
+    from pptx.util import Inches, Pt
 
     path = ensure_ext(path, ".pptx")
     ensure_parent(path)

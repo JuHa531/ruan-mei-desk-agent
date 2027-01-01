@@ -51,6 +51,19 @@ class Security(unittest.TestCase):
             self.assertEqual(self.request(data=b'{"text":"changed"}',headers=headers)[0],403)
             self.assertEqual(self.habits.read_bytes(),before)
 
+    def test_player_hanging_up_is_not_an_error(self):
+        # Seeking in the background video drops the connection in one of three ways.
+        folder=tempfile.TemporaryDirectory();self.addCleanup(folder.cleanup)
+        name=next(f for f in os.listdir(agent.ASSETS_DIR) if f.endswith('.json'))
+        for error in (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
+            handler=agent.Handler.__new__(agent.Handler)
+            handler.path='/assets/'+name;handler.command='GET';handler.headers={}
+            for method in ('send_response','send_header','end_headers'):setattr(handler,method,lambda *a:None)
+            class Gone:
+                def write(self,data):raise error()
+            handler.wfile=Gone()
+            handler.do_GET()
+
     def test_same_origin_and_native_calls_work(self):
         status,headers,_=self.request(data=b'{"text":"authorized"}',headers={'Origin':'http://127.0.0.1:'+str(self.port)})
         self.assertEqual(status,200);self.assertEqual(self.habits.read_text(encoding='utf-8'),'authorized')
@@ -59,10 +72,19 @@ class Security(unittest.TestCase):
         self.assertEqual(self.request(method='GET',data=None)[0],200)
 
     def test_oversized_or_invalid_length_rejected_without_reading_body(self):
+        before=self.habits.read_bytes()
+        def rejected(headers):
+            # The status must be read; a transport reset under heavy suite load
+            # is retried once (the server never reads the body either way).
+            for attempt in range(2):
+                try:return self.request(data=b'{"text":"changed"}',headers=headers)[0]
+                except (ConnectionAbortedError,ConnectionResetError):
+                    if attempt:raise
         for value,status in [('999999999',413),('-1',400),('abc',400)]:
-            self.assertEqual(self.request(headers={'Content-Length':value})[0],status)
-        self.assertEqual(self.request(headers={'Transfer-Encoding':'chunked'})[0],400)
-        self.assertEqual(self.request(headers={'Content-Type':'text/plain'})[0],415)
+            self.assertEqual(rejected({'Content-Length':value}),status)
+        self.assertEqual(rejected({'Transfer-Encoding':'chunked'}),400)
+        self.assertEqual(rejected({'Content-Type':'text/plain'}),415)
+        self.assertEqual(self.habits.read_bytes(),before)
 
     def test_invalid_json_and_forged_history_rejected(self):
         self.assertEqual(self.request(data=b'[]')[0],400)

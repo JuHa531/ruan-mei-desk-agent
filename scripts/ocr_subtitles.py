@@ -17,7 +17,7 @@ B 站缓存的 .m4s 文件开头有 9 个字节的 0x30（字符 '0'）前缀，
 
 用法
 ----
-    python ocr_subtitles.py --src "D:\b站下载" --out G:\ai\data\story.jsonl --speaker 阮梅
+    python ocr_subtitles.py --src "D:\b站下载" --out H:\ai\data\story.jsonl --speaker 阮梅
 
     # 先看一眼识别效果，不写文件
     python ocr_subtitles.py --src <目录> --out <out> --speaker 阮梅 --dry-run

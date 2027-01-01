@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = "Stop"
 
-$Root = "G:\ai"
+$Root = "H:\ai"
 
 $dirs = @(
     $Root,

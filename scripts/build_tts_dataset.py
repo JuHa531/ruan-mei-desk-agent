@@ -10,8 +10,8 @@ r"""
 
 输出
 ----
-    G:\ai\voice\dataset\*.wav    切好的音频
-    G:\ai\voice\list.txt         GPT-SoVITS 格式：路径|角色|语言|文本
+    H:\ai\voice\dataset\*.wav    切好的音频
+    H:\ai\voice\list.txt         GPT-SoVITS 格式：路径|角色|语言|文本
 
 为什么用 timeline.jsonl 而不是 all.txt
 --------------------------------------
@@ -102,10 +102,10 @@ class AudioCache:
 
 def main():
     ap = argparse.ArgumentParser(description="构建 GPT-SoVITS 精调数据集")
-    ap.add_argument("--data", default=r"G:\ai\data\story_named.jsonl")
-    ap.add_argument("--timeline", default=r"G:\ai\data\timeline.jsonl")
+    ap.add_argument("--data", default=r"H:\ai\data\story_named.jsonl")
+    ap.add_argument("--timeline", default=r"H:\ai\data\timeline.jsonl")
     ap.add_argument("--downloads", default=r"D:\b站下载")
-    ap.add_argument("--outdir", default=r"G:\ai\voice\dataset")
+    ap.add_argument("--outdir", default=r"H:\ai\voice\dataset")
     ap.add_argument("--speaker", default="ruanmei")
     ap.add_argument("--min-dur", type=float, default=2.5)
     ap.add_argument("--max-dur", type=float, default=12.0)

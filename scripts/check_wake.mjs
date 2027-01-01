@@ -5,6 +5,8 @@
 //
 // 用法：先起无头 Edge，再 node check_wake.mjs [url]
 
+import {STUB} from './memory_chats.mjs';
+
 const PORT = Number(process.env.CDP_PORT || 9222);
 const URL_ = process.argv[2] || 'http://127.0.0.1:7788/';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -48,6 +50,7 @@ const cdp = connect((await findPage()).webSocketDebuggerUrl);
 await cdp.ready;
 await cdp.send('Page.enable');
 await cdp.send('Runtime.enable');
+await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source: STUB});   // 假会话不能写进真实记录
 const ev = async (expr, awaitPromise = false) => {
   const r = await cdp.send('Runtime.evaluate',
     {expression: expr, returnByValue: true, awaitPromise});
@@ -66,7 +69,6 @@ await ev(`(() => {
     if (String(a[0]).indexOf('/api/agent') >= 0) window.__agent++;
     return window.__of.apply(this, a);
   };
-  localStorage.setItem('rm_sessions', '[]');
   return 'hooked';
 })()`);
 
@@ -79,7 +81,7 @@ const say = async text => {
   })()`);
 };
 const last = () => ev(`(() => {
-  const s = JSON.parse(localStorage.getItem('rm_sessions') || '[]');
+  const s = sessions;
   const it = (s[0] && s[0].items) || [];
   const a = it.filter(x => x.role === 'assistant').slice(-1)[0];
   const u = it.filter(x => x.role === 'user').slice(-1)[0];

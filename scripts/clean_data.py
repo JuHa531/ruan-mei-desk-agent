@@ -19,7 +19,7 @@ r"""
 
 用法
 ----
-    python clean_data.py --src G:\ai\data\story.jsonl --out G:\ai\data\story_clean.jsonl
+    python clean_data.py --src H:\ai\data\story.jsonl --out H:\ai\data\story_clean.jsonl
 """
 
 import argparse

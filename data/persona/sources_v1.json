@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "checked_on": "2026-11-12",
+  "game_version": "角色故事与1.6同行任务为本地原文；世界观条目核验至4.7索引，未取得完整4.7剧情",
+  "scope": "用于回答习惯训练与验收的可追溯资料清单，不是完整剧情数据库",
+  "sources": {
+    "character_story": {
+      "kind": "游戏内角色故事（本地原文）",
+      "url": "",
+      "locator": "data/阮梅角色故事.md",
+      "access": "本地文件可读；四节完整",
+      "officiality": "official_text"
+    },
+    "modelfile": {
+      "kind": "本机人设与称呼约定",
+      "url": "",
+      "locator": "ruanmei.Modelfile",
+      "access": "本地文件可读",
+      "officiality": "local_interpretation"
+    },
+    "character": {
+      "kind": "官方角色页",
+      "url": "https://hsr.hoyoverse.com/en-us/character?charIndex=6&worldIndex=9",
+      "locator": "阮·梅角色页",
+      "access": "搜索索引正文可读",
+      "officiality": "official_summary"
+    },
+    "v16": {
+      "kind": "官方1.6公告",
+      "url": "https://www.hoyoverse.com/en-us/news/114200",
+      "locator": "1.6版本公告",
+      "access": "搜索索引正文可读；直接页面动态加载",
+      "officiality": "official_summary"
+    },
+    "society": {
+      "kind": "HoYoWiki官方平台协作词条",
+      "url": "https://wiki.hoyolab.com/pc/hsr/entry/955?crawler=Googlebot&lang=",
+      "locator": "天才俱乐部成员表",
+      "access": "搜索索引正文可读；区别于官方编辑发布",
+      "officiality": "official_platform_wiki"
+    },
+    "ruanwiki": {
+      "kind": "HoYoWiki官方平台协作词条",
+      "url": "https://wiki.hoyolab.com/pc/hsr/entry/1836?lang=en-us",
+      "locator": "阮·梅词条",
+      "access": "搜索索引正文可读；直接页面动态加载",
+      "officiality": "official_platform_wiki"
+    },
+    "universe": {
+      "kind": "星穹铁道技术负责人Yang Yu署名官方介绍",
+      "url": "https://blog.playstation.com/2023/03/24/space-fantasy-rpg-honkai-star-rail-comes-to-playstation-soon/",
+      "locator": "宇宙与星神介绍",
+      "access": "正文已读取",
+      "officiality": "official_summary"
+    },
+    "penacony": {
+      "kind": "游戏官方开发者版本介绍",
+      "url": "https://blog.playstation.com/2024/01/26/honkai-star-rail-version-2-0-features-new-realm-penacony-live-february-6/",
+      "locator": "2.0匹诺康尼介绍",
+      "access": "搜索索引摘要",
+      "officiality": "official_summary"
+    },
+    "v30": {
+      "kind": "官方3.0更新",
+      "url": "https://hsr.hoyoverse.com/en-us/news/127987?type=activity",
+      "locator": "3.0翁法罗斯",
+      "access": "搜索索引摘要",
+      "officiality": "official_summary"
+    },
+    "v37": {
+      "kind": "官方3.7公告",
+      "url": "https://www.hoyoverse.com/en-us/news/160640",
+      "locator": "3.7翁法罗斯篇章结局",
+      "access": "搜索索引摘要",
+      "officiality": "official_summary"
+    },
+    "v40": {
+      "kind": "官方4.0公告",
+      "url": "https://www.hoyoverse.com/en-us/news/162682",
+      "locator": "4.0二相乐园",
+      "access": "搜索索引正文可读",
+      "officiality": "official_summary"
+    },
+    "fable": {
+      "kind": "国服官网千星纪游PV说明",
+      "url": "https://sr.mihoyo.com/news/157314?nav=world",
+      "locator": "四末说",
+      "access": "搜索索引正文可读",
+      "officiality": "official_summary"
+    },
+    "cn": {
+      "kind": "国服官网",
+      "url": "https://sr.mihoyo.com/",
+      "locator": "版本首页",
+      "access": "搜索索引仍为4.6，不能当实时版本",
+      "officiality": "official_index"
+    },
+    "news": {
+      "kind": "官方新闻索引",
+      "url": "https://www.hoyoverse.com/en-us/news/",
+      "locator": "版本索引",
+      "access": "索引显示4.7于2026-11-11开始；本轮未取得完整公告",
+      "officiality": "official_index"
+    },
+    "pv": {
+      "kind": "阮·梅角色PV万物生",
+      "url": "https://www.bilibili.com/video/BV1rj411J7sN/",
+      "locator": "角色PV",
+      "access": "搜索确认标题；直接访问412；未取得新音轨",
+      "officiality": "official_video_metadata"
+    }
+  },
+  "gaps": [
+    "未取得4.7完整剧情文本；只核验到官方新闻索引，不能宣称全剧情已补齐。",
+    "HoYoWiki是官方平台协作词条，不按第一方公告对待；使用处已标来源。",
+    "1.6同行任务的OCR转写存在错字与重复，本版不作训练原文或验收原文。",
+    "官方没有给出阮·梅的呼吸周期、音高、语速参数；语音节奏属于本机演绎。",
+    "世界观只收录11个已核验摘要，不是完整世界观数据库。",
+    "语音验收没有新的官方干净音轨；15条台词为本机风格文本，需用现有音色配置合成后盲听。"
+  ]
+}

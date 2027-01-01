@@ -5,8 +5,8 @@ r"""
 用法
 ----
     D:\ai\envs\llm\python.exe scripts\set_branding.py ^
-        --icon "F:\user\Documents\图标.jpeg" ^
-        --bg   "F:\user\Documents\背景.jpeg"
+        --icon "F:\图片\图标.jpeg" ^
+        --bg   "F:\图片\背景.jpeg"
 
 它做的事
 --------

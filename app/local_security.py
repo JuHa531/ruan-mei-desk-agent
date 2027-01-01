@@ -75,6 +75,7 @@ def request_error(client_ip,port,method,path,headers):
         path=path.split('?',1)[0]
         limit=32*1024*1024 if path in ('/api/asr','/asr') else 4*1024*1024
         if path=='/api/upload_image':limit=15*1024*1024
+        if path=='/api/chats/save':limit=64*1024*1024   # one conversation is sent whole
         if size>limit:return 413,'Request body too large'
         if method=='POST' and not lengths:return 411,'Content-Length required'
         if (method=='POST' and path not in ('/api/asr','/asr','/api/upload_image')
@@ -103,8 +104,42 @@ class LocalRequestHandler(BaseHTTPRequestHandler):
         error=request_error(self.client_address[0],self.server.server_address[1],
                             self.command,self.path,self.headers)
         if error:
-            self.send_error(*error);return False
+            self.send_error(*error)
+            # A rejected POST may still have a small body in flight.  Closing
+            # with unread data makes Windows send RST, which can discard the
+            # 403 before the client reads it (seen as ConnectionAborted in the
+            # unit suite).  Drain only a small declared body; never read an
+            # oversized/chunked one.
+            self._drain_in_flight()
+            return False
         return True
+
+    def _drain_in_flight(self,cap=65536,wait=0.2):
+        """Discard at most ``cap`` bytes that are already in flight, then
+        half-close.  Rejected requests (oversized, invalid or chunked
+        lengths included) are never read as a body: we only drop what the
+        client already sent, so close() does not trigger a Windows RST that
+        would discard the error response (ConnectionAborted 10053)."""
+        try:
+            self.wfile.flush()
+        except Exception:
+            pass
+        try:
+            self.connection.settimeout(wait)
+            left=cap
+            while left>0:
+                chunk=self.rfile.read1(min(left,8192)) if hasattr(self.rfile,'read1') else self.connection.recv(min(left,8192))
+                if not chunk:break
+                left-=len(chunk)
+        except Exception:
+            pass
+        try:
+            import socket as _socket
+            self.connection.shutdown(_socket.SHUT_WR)
+        except Exception:
+            pass
+        try:self.connection.settimeout(15)
+        except OSError:pass
 
     def end_headers(self):
         self.send_header('X-Content-Type-Options','nosniff')

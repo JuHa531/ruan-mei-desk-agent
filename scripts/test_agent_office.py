@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "app"))
 import agent_server as srv  # noqa: E402
 
-WORKDIR = r"C:\Users\user\Documents\rm-workspace"
+WORKDIR = os.path.join(os.path.expanduser("~"), "Documents", "rm-workspace")
 BASE = "http://127.0.0.1:11434"
 MODEL = "ruanmei:latest"
 

@@ -23,7 +23,7 @@ r"""
 用法
 ----
     # 先把视频拆开的音频和视频文件都放好，然后：
-    python ocr_voicepack.py --src "D:\b站下载\1382489951" --out G:\ai\data\ruanmei.jsonl
+    python ocr_voicepack.py --src "D:\b站下载\1382489951" --out H:\ai\data\ruanmei.jsonl
 
     # 只看识别结果，不生成训练数据
     python ocr_voicepack.py --src <目录> --out <out> --dry-run

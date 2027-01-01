@@ -13,10 +13,10 @@ B 站缓存的 `-30280.m4s` 是纯音频流（AAC）。去掉开头 9 字节前�
 ----
     python extract_ref_audio.py --video "D:\b站下载\31248287184" \
                                 --start 5.0 --dur 9 \
-                                --out "G:\ai\voice\ref\ruanmei.wav"
+                                --out "H:\ai\voice\ref\ruanmei.wav"
 
     # 列出一批候选（按台词长度推荐，越长越适合作参考）
-    python extract_ref_audio.py --list --data G:\ai\data\story_titled.jsonl
+    python extract_ref_audio.py --list --data H:\ai\data\story_titled.jsonl
 """
 
 import argparse
@@ -98,7 +98,7 @@ def main():
     ap.add_argument("--dur", type=float, default=9.0)
     ap.add_argument("--out", required=True)
     ap.add_argument("--list", action="store_true", help="列出候选片段")
-    ap.add_argument("--data", default=r"G:\ai\data\story_titled.jsonl")
+    ap.add_argument("--data", default=r"H:\ai\data\story_titled.jsonl")
     args = ap.parse_args()
 
     if args.list:

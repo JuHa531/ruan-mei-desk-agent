@@ -47,7 +47,7 @@ console.log('PASS: streaming waits for meaningful text before selecting tone');
 
 const buffer=()=>{const data=new Float32Array(1000);data.fill(.5,100,801);return {sampleRate:1000,length:1000,getChannelData:()=>data};};
 let cached;
-const cache={SP_SEAM:Number(html.match(/const SP_SEAM\s*=\s*([\d.]+)/)[1]),SP_FADE:.025,sp:{cached:false,fullText:'我在听，慢慢说。',tone:'calm',
+const cache={SP_SEAM:Number(html.match(/const SP_SEAM\s*=\s*([\d.]+)/)[1]),SP_FADE:.025,sp:{cached:false,buf:'',seq:2,fullText:'我在听，慢慢说。',tone:'calm',
   decoded:new Map([[0,buffer()],[1,buffer()]]),parts:['我在听，','慢慢说。'],
   ctx:{createBuffer:(_channels,n,sr)=>{const data=new Float32Array(n);return {length:n,sampleRate:sr,getChannelData:()=>data};}}},
   cachePut:(_key,value)=>cached=value,ttsKey:()=>''};
@@ -57,5 +57,6 @@ vm.runInContext(html.slice(html.indexOf('function trimSilence('),html.indexOf('/
   '\nthis.save=cacheStreamedSpeech;this.pause=speechPause;',cache);
 assert.equal(cache.pause('“晚安。”'),cache.SP_SEAM);
 assert.equal(cache.pause('稍等，'),.42);
-cache.save();assert.equal(cached.buffer.length,2142,'replay must use trimmed frames and actual comma pause');
+// Each 1000-sample block loses 20 samples of leading digital silence; its quiet ending is kept.
+cache.save();assert.equal(cached.buffer.length,980*2+420,'replay must use trimmed frames and actual comma pause');
 console.log('PASS: replay preserves the same trimmed audio and punctuation pauses as live playback');

@@ -13,8 +13,8 @@ story.jsonl.all.txt 里只有时间戳、没有文件名，要确定某条字幕
 
 用法
 ----
-    python export_timeline.py --cache G:\ai\data\story.jsonl.ocr_cache.json \
-                              --out G:\ai\data\timeline.jsonl
+    python export_timeline.py --cache H:\ai\data\story.jsonl.ocr_cache.json \
+                              --out H:\ai\data\timeline.jsonl
 """
 
 import argparse
@@ -30,8 +30,8 @@ from ocr_subtitles import build_lines, dedupe_lines   # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser(description="从缓存重建时间线")
-    ap.add_argument("--cache", default=r"G:\ai\data\story.jsonl.ocr_cache.json")
-    ap.add_argument("--out", default=r"G:\ai\data\timeline.jsonl")
+    ap.add_argument("--cache", default=r"H:\ai\data\story.jsonl.ocr_cache.json")
+    ap.add_argument("--out", default=r"H:\ai\data\timeline.jsonl")
     ap.add_argument("--min-chars", type=int, default=4)
     args = ap.parse_args()
 

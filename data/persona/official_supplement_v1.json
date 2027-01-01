@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "release_14": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/2023/10/09/honkai-star-rail-version-1-4-brings-the-space-fantasy-rpg-to-ps5-on-oct-10/",
+      "locator": "Where everything gets started / Lonely planet caged by the Eternal Freeze / Thriving commercial center / The new version arrives",
+      "officiality": "official_summary"
+    },
+    "release_15": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/?p=386154",
+      "locator": "The haunted Xianzhou Luofu / Trustworthy teammates from the squad",
+      "officiality": "official_summary"
+    },
+    "release_20": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/2024/01/26/honkai-star-rail-version-2-0-features-new-realm-penacony-live-february-6/",
+      "locator": "The Planet of Festivities in the Asdana system / Guests of the fest",
+      "officiality": "official_summary"
+    }
+  },
+  "entries": [
+    {"id":"OFF-DEV-01","title":"黑塔空间站的用途变迁","summary":"空间站最初用于存放黑塔收集的奇物，后来发展成科研设施。反物质军团袭击期间，星核猎手卡芙卡把一颗星核放入开拓者体内。","source_id":"release_14"},
+    {"id":"OFF-DEV-02","title":"贝洛伯格的城市布局","summary":"寒潮重创雅利洛Ⅵ的地表生态，贝洛伯格是人类在严寒中的最后立足点。市区分为上层与下层。上层的街道有取暖设施，下层还能见到散落的废墟。","source_id":"release_14"},
+    {"id":"OFF-DEV-03","title":"仙舟罗浮的居民","summary":"罗浮是仙舟联盟的旗舰之一，主要长生种包括持明、狐人与仙舟人。他们协力维持联盟安全。商业活动繁荣的背后，围绕长生的争端从未消失。","source_id":"release_14"},
+    {"id":"OFF-DEV-04","title":"托帕到访雅利洛Ⅵ","summary":"罗浮建木危机解决后，星际和平公司战略投资部的托帕到访雅利洛Ⅵ，处理公司与当地的商业纠纷。星穹列车成员也参与其间。","source_id":"release_14"},
+    {"id":"OFF-DEV-05","title":"绥园的岁阳骚动","summary":"工造司的造化洪炉破损后，逃出的岁阳进入绥园。岁阳能寄宿于人，干扰感官，严重时还能控制宿主。调查小队受命追查岁阳并处理相关危机。","source_id":"release_15"},
+    {"id":"OFF-DEV-06","title":"藿藿与十王司","summary":"藿藿幼时被岁阳附身，十王司为保住她的性命，将岁阳封在她身上。她后来成为十王司的见习判官，借自己的能力应对邪祟。","source_id":"release_15"},
+    {"id":"OFF-DEV-07","title":"匹诺康尼的盛会与入梦","summary":"家族邀请列车组参加谐乐大典。在白日梦酒店，客人借入梦池来往现实和梦境。黄金的时刻是十二个梦境之一，那里的钟表停在午夜。","source_id":"release_20"},
+    {"id":"OFF-DEV-08","title":"筑梦边境及其通路","summary":"筑梦边境尚在建设，家族请来的筑梦师中有艺术家、建筑师和学者。筑梦之眼借视角变化，把原本彼此隔开的高低道路在视觉上接起来。","source_id":"release_20"},
+    {"id":"OFF-DEV-09","title":"黑天鹅与忆者","summary":"黑天鹅既是占卜师，也是流光忆庭的忆者。她以倾听和整理的方式探访他人的记忆，并让这些记忆呈现为她手中的卡牌。","source_id":"release_20"}
+  ]
+}

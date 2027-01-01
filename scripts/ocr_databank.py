@@ -14,7 +14,7 @@ ocr_subtitles  适用于「底部有字幕」的视频（剧情、解说）
 
 用法
 ----
-    python ocr_databank.py --src "D:\b站下载\1191495085" --out G:\ai\data\zhiku.txt
+    python ocr_databank.py --src "D:\b站下载\1191495085" --out H:\ai\data\zhiku.txt
 """
 
 import argparse

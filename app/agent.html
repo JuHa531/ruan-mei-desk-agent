@@ -190,6 +190,8 @@
            filter:drop-shadow(0 0 18px rgba(45,212,191,.40))}
   .blossom svg{width:70px;height:70px}
   .note{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6}
+  .sources{margin-top:6px;font-size:11.5px;opacity:.8;max-width:100%}
+  .sources a{display:block;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);
          background:rgba(20,24,32,.96);border:1px solid var(--line);
          padding:10px 18px;border-radius:11px;font-size:13px;z-index:40;
@@ -980,11 +982,35 @@
       </div>
       </div>
       <span class="sp">
+        <button id="taskBtn" aria-controls="rail" title="打开右侧栏里的今日任务和提醒">今日任务</button>
+        <button id="permBtn" aria-haspopup="dialog" aria-controls="permPanel" title="她动手前要不要问你">权限 · …</button>
         <button id="settingsOpen" aria-haspopup="dialog" aria-controls="settingsPanel">⚙ 设置</button>
       </span>
       <span id="sayState" class="saystate" role="status" aria-live="polite"></span>
     </header>
 
+    <dialog id="permPanel" aria-labelledby="permTitle">
+      <div class="pet-panel-heading"><h2 id="permTitle">执行权限</h2><button id="permClose" aria-label="关闭权限面板">×</button></div>
+      <div id="permModes" role="radiogroup" aria-label="审批方式">
+        <button role="radio" data-mode="ask"><b>全部审批</b><small>每个要求、每次操作都先问你</small></button>
+        <button role="radio" data-mode="auto"><b>重要的审批</b><small>隐私、删除或覆盖文件、装软件、陌生命令、操作手机、删除记忆等才问</small></button>
+        <button role="radio" data-mode="full"><b>不审批</b><small>直接做，但对外发送、永久删除仍要安全词；付款和密码一律拒绝</small></button>
+      </div>
+      <form id="modeForm" autocomplete="off" hidden>
+        <b id="modeAsk"></b>
+        <input id="modeWord" type="password" autocomplete="off" placeholder="输入安全词" aria-label="安全词">
+        <button type="submit">确认切换</button>
+      </form>
+      <p class="pet-panel-hint">切换后从下一个要求开始生效。设了安全词后，往宽松的档位切换要输安全词；连错 5 次锁定 10 分钟。需要批准时，10 分钟没回应会自动取消。</p>
+      <form id="wordForm" autocomplete="off">
+        <b id="wordState">安全词</b>
+        <input id="wordOld" type="password" autocomplete="off" placeholder="原来的安全词" aria-label="原来的安全词" hidden>
+        <input id="wordNew" type="password" autocomplete="off" placeholder="新的安全词，至少 4 个字" aria-label="新的安全词">
+        <input id="wordAgain" type="password" autocomplete="off" placeholder="再输一次" aria-label="再输一次安全词">
+        <button type="submit">保存安全词</button>
+        <p class="pet-panel-hint">只在这里和批准窗口里输入，不要发在聊天里：聊天内容会发给云端模型。</p>
+      </form>
+    </dialog>
     <dialog id="petPanel" aria-labelledby="petPanelTitle">
       <div class="pet-panel-heading"><h2 id="petPanelTitle">阮·梅 · 桌宠模式</h2><button id="petPanelClose" aria-label="关闭桌宠面板">×</button></div>
       <p id="petModeStatus" role="status">正在读取…</p>
@@ -1028,10 +1054,14 @@
         </div>
       </div>
       <div class="rail-card">
-        <div class="rc-head"><h3>今日任务</h3><button class="mini" id="railNewTask" title="新建任务">＋</button></div>
-        <div id="railTasks" class="rail-list">
-          <div class="rail-empty">还没有安排。点上面的 ＋，或从下面的快捷入口开始。</div>
-        </div>
+        <div class="rc-head"><h3>今日任务</h3><button class="mini" id="railNewTask" title="加一条任务" aria-label="加一条任务">＋</button></div>
+        <form id="taskForm" class="task-form" autocomplete="off" hidden>
+          <input id="taskText" placeholder="要做什么，回车保存" aria-label="任务内容" maxlength="200">
+          <label><input type="checkbox" id="taskRemindOn">提醒我</label>
+          <input type="datetime-local" id="taskRemindAt" aria-label="提醒时间" hidden>
+          <button type="submit" class="mini wide">保存</button>
+        </form>
+        <div id="railTasks" class="rail-list"><div class="rail-empty">读取中…</div></div>
       </div>
       <div class="rail-card">
         <div class="rc-head"><h3>提醒</h3><span class="rail-clock" id="railClock">--:--</span></div>
@@ -1067,7 +1097,7 @@
 <div id="railBack"></div>
 <dialog id="settingsPanel" aria-labelledby="settingsTitle">
   <div class="settings-heading"><div><h2 id="settingsTitle">设置</h2><p>调整梅梅的对话、声音和桌面陪伴。</p></div><button id="settingsClose" aria-label="关闭设置">✕</button></div>
-  <section class="settings-group"><h3>执行权限</h3><select id="permissionMode" aria-label="执行权限" style="width:100%;padding:10px;background:#19363c;color:#eaf7f1"><option value="ask">请求批准 · 每项需求和操作先询问</option><option value="auto">帮我批准 · 敏感操作先询问</option><option value="full">完全批准 · 自动执行所有操作</option></select><p class="tip">完全批准使用当前 Windows 账号权限，仍可随时停止任务。</p></section>
+  <section class="settings-group"><h3>执行权限</h3><button id="permissionSettings" class="settings-link"><span>审批方式与安全词<small id="permSummary">读取中…</small></span><span aria-hidden="true">›</span></button></section>
   <section class="settings-group"><h3>对话模型</h3><button id="modelSettingsOpen" class="settings-link"><span>模型与 API<small>本地 / GPT / DeepSeek / Claude · 密钥与连接测试</small></span><span aria-hidden="true">›</span></button></section>
   <section class="settings-group"><h3>语音</h3><div class="settings-row"><span>回复朗读<small>使用当前阮·梅音色</small></span><button id="voice" class="on" title="控制每条回复是否自动朗读">🔊 自动朗读</button></div><button id="speechSettingsOpen" class="settings-link"><span>朗读方式<small>整段或分块朗读</small></span><span aria-hidden="true">›</span></button></section>
   <section class="settings-group"><h3>桌面陪伴</h3><button id="petMode" class="settings-link"><span>桌宠<small>开关、大小、动作与语音设置</small></span><span aria-hidden="true">›</span></button></section>
@@ -1075,6 +1105,29 @@
 </dialog>
 <style>
 #settingsPanel{box-sizing:border-box;width:min(460px,calc(100vw - 32px));max-height:85vh;overflow:auto;padding:22px;border:1px solid #438f91;border-radius:16px;background:#142c31;color:#eaf7f1}
+#permPanel{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:85vh;overflow:auto;padding:22px;border:1px solid #438f91;border-radius:16px;background:#142c31;color:#eaf7f1}
+#permPanel::backdrop{background:rgba(0,0,0,.55)}
+#permModes button{display:block;width:100%;text-align:left;padding:12px;margin:8px 0;border:1px solid #2c5157;border-radius:10px;background:#19363c;color:#eaf7f1}
+#permModes button[aria-checked="true"]{border-color:#7ee0c6;background:#28565a}
+#permModes small{display:block;margin-top:4px;color:#a9c6c8;line-height:1.5}
+#taskBtn[hidden]{display:none!important}
+.task-form:not([hidden]){display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:8px 0}
+.task-form input:not([type=checkbox]){flex:1 1 100%;min-width:0;padding:8px 9px;border:1px solid #438f91;border-radius:8px;background:#0f2226;color:#eaf7f1;font:inherit;font-size:12.5px;color-scheme:dark}
+.task-form label{display:flex;align-items:center;gap:6px;flex:1;font-size:12px;color:#a9c6c8}
+.task-row{display:flex;align-items:flex-start;gap:8px;padding:6px 4px;border-radius:8px;font-size:12.5px}
+.task-row:hover{background:rgba(126,224,198,.06)}
+.task-row input{flex:0 0 auto;width:15px;height:15px;margin:2px 0 0;accent-color:#7ee0c6;cursor:pointer}
+.task-row button{border:0;background:none;box-shadow:none;color:inherit;font:inherit;padding:0;min-height:0}
+.task-row .t{flex:1;min-width:0;text-align:left;line-height:1.5;overflow-wrap:anywhere;white-space:normal;color:#eaf7f1;cursor:pointer}
+.task-row .tm{color:#e8cf97;font-size:11px;line-height:1.7;white-space:nowrap}
+.task-row .del{opacity:.35;padding:0 4px;cursor:pointer}.task-row:hover .del,.task-row .del:focus-visible{opacity:1}
+.task-row.done .t{text-decoration:line-through;opacity:.5;cursor:default}
+#modeForm:not([hidden]){display:grid;gap:8px;margin:12px 0}
+#wordForm{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #2c5157}
+#modeForm input,#wordForm input,.approval input{padding:9px 10px;border:1px solid #438f91;border-radius:8px;background:#0f2226;color:#eaf7f1;font:inherit}
+.approval.extreme{border-color:#d98a6a}.approval .why{margin:4px 0;color:#f3d9a4}
+#permBtn[data-mode="full"]{border-color:#d98a6a}
+#permPanel button:focus-visible,#permBtn:focus-visible{outline:2px solid #7ee0c6;outline-offset:3px}
 #settingsPanel::backdrop{background:rgba(0,0,0,.55)}
 .settings-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .settings-heading h2{font-size:18px;margin:0}.settings-heading p{font-size:12px;color:#a9c6c8;margin:8px 0 4px}
@@ -1184,7 +1237,7 @@
   <div class="rowbtn"><button id="wdApply">应用工作目录</button></div>
 
   <label>额外只读目录（图片/素材放这儿，分号分隔，只读不改）</label>
-  <input id="rdIn" placeholder="D:\b站下载;F:\user\Documents">
+  <input id="rdIn" placeholder="D:\b站下载;F:\Documents">
   <div class="rowbtn"><button id="rdApply">应用只读目录</button></div>
 
   <label>从别处导入素材</label>
@@ -1572,19 +1625,19 @@ const BLOSSOM_SVG = [
 const ICON_BUST = Date.now().toString(36);
 const DEFAULT_FAVICON = $('favicon').href;   // 页面里写的那朵青蓝梅花
 
-/* 空状态的开场白：按阮·梅的语气写（平静、用完整句子、不用感叹号、称对方「亲爱的」），
+/* 空状态的开场白：和聊天同一个口吻（温婉、会照顾人、说自己手边的事），不像工具菜单。
    每次打开应用或新建对话随机选一句。想加句子直接往数组里加。 */
 const OPENERS = [
-  '亲爱的，坐吧。要整理文件、读代码，还是跑命令？',
-  '新的一页。你想从哪件事开始？',
-  '我在这里。把工作目录指给我，剩下的我来处理。',
-  '亲爱的，先说你要什么结果，过程交给我。',
-  '目录、代码、命令，这三件事都可以交给我。',
-  '不必客气。需要我读哪份文件，或者改哪段代码？',
-  '先让我看看现状，再决定怎么做。把目录告诉我。',
-  '把要处理的事讲清楚就行，我来安排步骤。',
-  '亲爱的，有什么事需要我代劳？',
-  '今天想做点什么。整理文件，还是先看看代码？'
+  '你来了。坐吧，茶刚泡好，我放了一点点糖。',
+  '来得正好，我手上这几针刚收完。你慢慢说。',
+  '是你呀。外面冷不冷，先坐一会儿。',
+  '我在。想说话，或者有事要我替你做，都可以。',
+  '方才在听一段旧戏，听到你来，就停下了。',
+  '坐吧。有什么要我帮着理一理的，拿给我就是。',
+  '你来了。那排蕨今天又舒开了一点，我正高兴呢。',
+  '不急，先歇一歇，想好了再同我说。',
+  '今天过得怎么样？说给我听听。',
+  '有事尽管交给我，没事也可以待着。'
 ];
 let lastOpener = -1;
 function pickOpener(){
@@ -1600,23 +1653,209 @@ function hasSessionContent(session){
   return Array.isArray(session.items) && session.items.some(item => !item.ephemeral && (
     String(item.text || '').trim() || item.images?.length || item.sticker || item.tools?.length));
 }
-function loadSessions(){
+/* 聊天记录存在本地文件里（data/聊天记录/，由后台写）。浏览器这边只留两样东西：
+     rm_sessions      —— 以前的旧记录。只读，搬完也不改不删；
+     rm_chat_out:<id> —— 还没存进文件的改动。先记在这里再发给后台，存好才去掉，
+                         所以中途关窗口、后台没开都不会丢，下次打开会补上。 */
+const CHAT_OUT = 'rm_chat_out:', CHAT_MOVED = 'rm_chat_moved';
+let chatSaved = new Map();      // 会话 id → 已经存好的内容，用来判断有没有改动
+let chatRev = new Map();        // 会话 id → 文件的版本号
+let chatOut = new Map();        // 会话 id → {session, rev} 或 {deleted:true}
+let chatNote = '', chatReady = false, chatMoveDone = false, chatRunning = null, chatTimer = null;
+
+function cleanSession(s){
+  // shown 只是"当前显示到哪"的临时状态，不落盘（否则中途刷新会看到半截消息）
+  return {...s, items: s.items.map(({shown, ...rest}) => rest)};
+}
+/* 旧记录：{raw, list, broken}。读不出来要说出来，不能当成"没有记录"。 */
+function readOldSessions(){
+  let raw = null;
+  try { raw = localStorage.getItem('rm_sessions'); } catch (e) { return {raw: null, list: [], broken: true}; }
+  if (!raw) return {raw: '', list: [], broken: false};
   try {
-    const saved=JSON.parse(localStorage.getItem('rm_sessions') || '[]');
-    return Array.isArray(saved) ? saved.filter(s=>s && s.id && hasSessionContent(s)) : [];
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved)) return {raw, list: [], broken: true};
+    const list = saved.filter(s => s && typeof s === 'object' && hasSessionContent(s))
+      .map((s, i) => typeof s.id === 'string' && s.id ? s : {...s, id: 'old-session-' + i});
+    const first = new Map();         // 编号相同、内容不同的是两个会话，后一个换个固定的编号
+    list.forEach((s, i) => {
+      if (first.has(s.id) && !chatSame(first.get(s.id), s)) list[i] = {...s, id: s.id + '-old-' + i};
+      else first.set(s.id, s);
+    });
+    return {raw, list, broken: false};
+  } catch (e) { return {raw, list: [], broken: true}; }
+}
+function chatMark(raw){           // 旧记录的指纹：回退过旧版本、又写了新内容时要再搬一次
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
+  return raw.length + '-' + h;
+}
+function chatMoved(old){
+  try { return !old.raw || JSON.parse(localStorage.getItem(CHAT_MOVED) || '{}').mark === chatMark(old.raw); }
+  catch (e) { return false; }
+}
+function loadSessions(){
+  const old = readOldSessions();
+  let list = chatMoved(old) ? [] : old.list;
+  if (old.broken) chatNote = '浏览器里的旧聊天记录读不出来，已原样保留，没有改动。';
+  list.forEach(s => chatSaved.set(s.id, JSON.stringify(cleanSession(s))));
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(CHAT_OUT)) continue;
+      try { chatOut.set(key.slice(CHAT_OUT.length), JSON.parse(localStorage.getItem(key))); }
+      catch (e) { chatNote = '有一条没存完的聊天读不出来，已原样保留。'; }
+    }
+  } catch (e) {}
+  for (const [id, entry] of chatOut) {
+    list = entry.session && list.some(s => s.id === id) ? list.map(s => s.id === id ? entry.session : s)
+      : entry.session ? [entry.session, ...list] : list.filter(s => s.id !== id);
+    if (entry.session) chatSaved.set(id, JSON.stringify(entry.session));
   }
-  catch(e){ return []; }
+  return list.slice();
+}
+/* 放进待存的一栏。浏览器放不下也不抛错，聊天照常，只是在界面上说明。 */
+function chatQueue(id, entry){
+  chatOut.set(id, entry);
+  try { localStorage.setItem(CHAT_OUT + id, JSON.stringify(entry)); entry = null; } catch (e) {}
+  return !entry;
+}
+function chatDone(id, entry){
+  if (chatOut.get(id) !== entry) return;       // 发送期间又改了，留着下一轮再发
+  chatOut.delete(id);
+  try { localStorage.removeItem(CHAT_OUT + id); } catch (e) {}
 }
 function saveSessions(){
-  // shown 只是"当前显示到哪"的临时状态，不落盘（否则中途刷新会看到半截消息）
-  const clean = sessions.filter(hasSessionContent).map(s => ({...s, items: s.items.map(({shown, ...rest}) => rest)}));
-  localStorage.setItem('rm_sessions', JSON.stringify(clean));
+  for (const s of sessions.filter(hasSessionContent)) {
+    const clean = cleanSession(s), text = JSON.stringify(clean);
+    if (chatSaved.get(s.id) === text) continue;
+    chatSaved.set(s.id, text);
+    chatQueue(s.id, {session: JSON.parse(text), rev: chatRev.get(s.id) || 0});
+  }
+  if (chatOut.size) chatSync();
+}
+function chatWarn(text, again){
+  if (text && (again || text !== chatNote)) toast(text);
+  chatNote = text;
+  renderSessions();
+}
+async function chatCall(path, body){
+  let r;
+  try {
+    r = await fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}
+      : {cache: 'no-store'});
+  } catch (e) { throw new Error('连不上后台'); }
+  if (r.status === 404) throw new Error('后台还是旧版本，重启梅梅后才能存');
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok || !j || j.error) throw new Error(j && j.error || '后台返回 ' + r.status);
+  return j;
+}
+/* 把文件里的会话并进列表。正在用的、还没存的以页面上的为准。 */
+function chatMerge(stored){
+  const known = new Map(sessions.map(s => [s.id, s]));
+  const list = [];
+  for (const {session, rev} of stored) {
+    if ((chatOut.get(session.id) || {}).deleted) continue;
+    const mine = known.get(session.id);
+    known.delete(session.id);
+    if (mine && (busy || chatOut.has(session.id) || session.id === curId)) { list.push(mine); continue; }
+    chatRev.set(session.id, rev);
+    chatSaved.set(session.id, JSON.stringify(session));
+    list.push(session);
+  }
+  sessions = [...known.values(), ...list];
+}
+/* 后台说这条在别处被改过或删过：两份都留，页面接着用自己这份。 */
+function chatApply(id, answer, sent){
+  const mine = sessions.find(s => s.id === id);
+  if (answer.state === 'contained' && answer.session && mine && !busy) {
+    Object.assign(mine, answer.session);
+    chatSaved.set(id, JSON.stringify(cleanSession(mine)));
+  } else if (answer.state === 'contained') return;      // 正在回答，先不动；版本号不更新，下次再比
+  if (answer.id !== id) {
+    if (mine) { mine.id = answer.id; mine.title = answer.title; }
+    if (curId === id) curId = answer.id;
+    const later = chatOut.get(id);
+    if (later && later !== sent && later.session) { chatDone(id, later); chatQueue(answer.id, {session: {...later.session, id: answer.id, title: answer.title}, rev: answer.rev}); }
+    if (mine) chatSaved.set(answer.id, JSON.stringify(cleanSession(mine)));
+    chatRev.delete(id); chatSaved.delete(id);
+    if (answer.other && !sessions.some(s => s.id === id)) {
+      sessions.push(answer.other.session);
+      chatSaved.set(id, JSON.stringify(answer.other.session)); chatRev.set(id, answer.other.rev);
+    }
+  }
+  chatRev.set(answer.id, answer.rev);
+}
+const chatKeyed = v => Array.isArray(v) ? v.map(chatKeyed) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map(k => [k, chatKeyed(v[k])])) : v;
+const chatSame = (a, b) => JSON.stringify(chatKeyed(a)) === JSON.stringify(chatKeyed(b));
+/* 首次启动把旧记录搬进文件：逐条发，再整体读回来核对数量和内容，都对上才算搬完。
+   旧记录从头到尾不动；中途失败，下次打开重来一遍，不会多出重复的。 */
+async function chatMove(){
+  const old = readOldSessions();
+  if (old.broken || chatMoved(old)) { chatMoveDone = true; return 0; }
+  const answers = [];
+  for (const s of old.list.slice().reverse())     // 从最早的开始，排列顺序才和原来一样
+    answers.push([s, await chatCall('/api/chats/save', {session: s, migrate: true})]);
+  const stored = (await chatCall('/api/chats')).sessions;
+  const files = new Map(stored.map(x => [x.session.id, x.session]));
+  const good = answers.filter(([s, a]) => {
+    const file = files.get(a.id);
+    if (a.state === 'deleted') return true;       // 他自己删掉的，不再放回来
+    if (!file) return false;
+    if (a.state === 'contained') return file.items.length >= s.items.length;
+    return a.state === 'copied' ? chatSame(s.items, file.items) : chatSame(s, file);
+  });
+  if (good.length !== old.list.length)
+    throw new Error('旧聊天记录有 ' + (old.list.length - good.length) + ' 个没核对上，旧数据还在');
+  chatMoveDone = true;
+  const gone = new Set(answers.filter(([, a]) => a.state === 'deleted').map(([s]) => s.id));
+  if (!busy) sessions = sessions.filter(s => !gone.has(s.id) || s.id === curId || chatOut.has(s.id));
+  chatMerge(stored);
+  try { localStorage.setItem(CHAT_MOVED, JSON.stringify({mark: chatMark(old.raw), count: good.length, at: new Date().toISOString()})); }
+  catch (e) {}                                     // 记不下也没关系，下次再核对一遍
+  return good.length;
+}
+function chatSync(){
+  if (!chatRunning) chatRunning = chatRun().finally(() => { chatRunning = null; });
+  return chatRunning;
+}
+async function chatRun(){
+  clearTimeout(chatTimer);
+  const failedBefore = chatNote.startsWith('聊天记录');
+  try {
+    let notice = '';
+    if (!chatReady) {
+      const got = await chatCall('/api/chats');
+      chatMerge(got.sessions);
+      chatReady = true;
+      if (got.damaged.length) notice = '有 ' + got.damaged.length + ' 个聊天文件损坏，已改名保留'
+        + (got.damaged.every(d => d.restored) ? '，并用上一份备份恢复。' : '；没有备份的那些暂时打不开。');
+      if (got.unreadable) notice += '有 ' + got.unreadable + ' 个聊天文件暂时读不出来，没有改动。';
+    }
+    while (chatOut.size) {
+      const [id, entry] = chatOut.entries().next().value;
+      const answer = await chatCall(entry.deleted ? '/api/chats/delete' : '/api/chats/save',
+        entry.deleted ? {id} : {session: entry.session, rev: Math.max(entry.rev, chatRev.get(id) || 0)});
+      if (!entry.deleted) chatApply(id, answer, entry);
+      chatDone(id, entry);
+    }
+    const moved = chatMoveDone ? 0 : await chatMove();
+    if (moved) toast('以前的 ' + moved + ' 个会话已存进本地文件');
+    if (notice) chatWarn(notice);
+    else if (failedBefore) chatWarn('');
+    else renderSessions();
+  } catch (e) {
+    let kept = true;
+    try { for (const id of chatOut.keys()) if (localStorage.getItem(CHAT_OUT + id) === null) kept = false; } catch (x) { kept = false; }
+    chatWarn('聊天记录没存进文件（' + e.message + '）。' + (kept ? '先放在浏览器里，会自动重试。' : '浏览器里也放不下，现在关窗口会丢掉最近的聊天。'));
+    chatTimer = setTimeout(chatSync, 15000);
+  }
 }
 let sessions = loadSessions();
 // Each page/app launch starts at the blank composer; history is opt-in.
 let curId = null;
-// Remove old empty placeholders without changing any substantive history.
-saveSessions();
 function cur(){ return sessions.find(s => s.id === curId) || null; }
 function newSession(){
   bootOpener = pickOpener();   // 每开一个新对话，换一句
@@ -1629,6 +1868,7 @@ function delSession(id, ev){
   ev.stopPropagation();
   sessions = sessions.filter(s => s.id !== id);
   if (curId === id) curId = sessions[0] ? sessions[0].id : null;
+  chatQueue(id, {deleted: true});
   saveSessions(); render();
 }
 
@@ -1693,6 +1933,17 @@ function renderItem(it, live){
     image.style.cssText = 'max-width:240px;max-height:180px;border-radius:10px;display:block;margin:6px 0';
     col.appendChild(image);
   }
+  const links = (it.sources || []).filter(s => /^https?:\/\//.test(s.url));
+  if (links.length) {
+    const box = el('div', 'sources');
+    box.appendChild(el('div', null, '查到的网页'));
+    links.forEach(s => {
+      const a = el('a', null, s.title + '  ' + s.url);
+      a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      box.appendChild(a);
+    });
+    col.appendChild(box);
+  }
   if (it.sticker) {
     const sb = el('div', 'bubble sticker-bubble');
     const im = el('img', 'sticker-msg');
@@ -1753,6 +2004,7 @@ function render(){
 
 function renderSessions(){
   const box = $('sessions'); box.innerHTML = '';
+  if (chatNote) box.appendChild(el('div', 'sect chat-note', '⚠ ' + chatNote));
   const history=sessions.filter(hasSessionContent);
   if (!history.length) { box.appendChild(el('div', 'sect', '（还没有会话）')); return; }
   const q = ($('sessSearch') && $('sessSearch').value || '').trim().toLowerCase();
@@ -2040,6 +2292,11 @@ function toast(msg){
 
 /* ---------------- 状态检查 ---------------- */
 let backendDown = false;      // 上一次探测时后端是不是不在
+/* 定时刷新：窗口看不见时停下，重新看见时马上补一次 */
+function poll(refresh, every){
+  setInterval(() => { if (!document.hidden) refresh(); }, every);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
 async function check(){
   try {
     const j = await (await fetch('/api/status')).json();
@@ -2455,7 +2712,8 @@ async function synthChunk(text, seq, tone){
 /* 队列排空且没有在合成的了 -> 把状态清掉 */
 function speechMaybeDone(){
   if (!sp.on) return;
-  if (sp.active === 0 && sp.next >= sp.seq) {
+  /* 正在解码也算没播完：后一段若在前一段播完之后才到，这里提前收工会把它丢掉。 */
+  if (sp.active === 0 && sp.next >= sp.seq && !spPumping) {
     sayState(sp.failed ? ('有 ' + sp.failed + ' 段语音没合成成功') : '',
              sp.failed ? 'warn' : '');
     /* 兜底显示：只有"音频也已经播完"（或者压根没排到音频）时才把剩下的文字一次性显出来，
@@ -2586,6 +2844,8 @@ async function pumpSpeech(){
   } finally {
     spPumping = false;
     if (sp.on && generation !== sp.generation && sp.audio.has(sp.next)) pumpSpeech();
+    // 有排好的音频时由 endTimer 收尾；没有（比如解码失败）就在这里收尾，免得一直占着。
+    else if (sp.on && !(sp.ctx && sp.nextAt > sp.ctx.currentTime + 0.05)) speechMaybeDone();
   }
 }
 
@@ -2704,27 +2964,83 @@ $('agentStop').onclick = async () => {
   speechAbort();
   if(currentAgentRequest) await api('/api/agent-cancel',{request_id:currentAgentRequest});
 };
-fetch('/api/permissions').then(r=>r.json()).then(s=>$('permissionMode').value=s.mode).catch(()=>{});
-$('permissionMode').onchange = async () => {
-  try { await api('/api/permissions',{mode:$('permissionMode').value}); toast('权限已保存，下一条需求生效'); }
-  catch(e){toast(e.message);}
+let permMode='ask',wordSet=false,modeWanted='';
+const PERM_ORDER=['ask','auto','full'];     // strictest first
+const PERM_NAMES={ask:'全部审批',auto:'重要的审批',full:'不审批'};
+function drawPermissions(state){
+  permMode=state.mode; wordSet=state.safeword_set;
+  $('modeForm').reset(); $('modeForm').hidden=true;
+  $('permBtn').textContent='权限 · '+PERM_NAMES[permMode];
+  $('permBtn').dataset.mode=permMode;
+  $('permSummary').textContent='当前：'+PERM_NAMES[permMode]+' · 安全词'+(state.safeword_set?'已设定':'未设定');
+  document.querySelectorAll('#permModes button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.mode===permMode)));
+  $('wordState').textContent=state.safeword_set?'修改安全词':'设定安全词（还没有设定，极端操作会被拒绝）';
+  $('wordOld').hidden=!state.safeword_set;
+}
+async function loadPermissions(){
+  try{ const r=await fetch('/api/permissions'); if(r.ok) drawPermissions(await r.json()); }catch(e){}
+}
+loadPermissions();
+function openPermissions(){ if($('settingsPanel').open) $('settingsPanel').close(); loadPermissions(); $('permPanel').showModal(); }
+$('permBtn').onclick=openPermissions;
+$('permissionSettings').onclick=openPermissions;
+$('permClose').onclick=()=>$('permPanel').close();
+$('permPanel').addEventListener('close',()=>{ $('wordForm').reset(); $('modeForm').reset(); $('modeForm').hidden=true; });
+async function switchMode(mode,word){
+  try{ drawPermissions(await api('/api/permissions',{mode,...(word?{safeword:word}:{})})); toast('已改为「'+PERM_NAMES[permMode]+'」，下一个要求生效'); }
+  catch(e){ $('modeWord').value=''; toast(e.message); }
+}
+document.querySelectorAll('#permModes button').forEach(b=>b.onclick=()=>{
+  modeWanted=b.dataset.mode;
+  if(wordSet && PERM_ORDER.indexOf(modeWanted)>PERM_ORDER.indexOf(permMode)){
+    $('modeAsk').textContent='切换到「'+PERM_NAMES[modeWanted]+'」需要安全词';
+    $('modeForm').reset(); $('modeForm').hidden=false; $('modeWord').focus(); return;
+  }
+  switchMode(modeWanted);
+});
+$('modeForm').onsubmit=event=>{
+  event.preventDefault();
+  if(!$('modeWord').value.trim()){ toast('请先输入安全词'); return; }
+  switchMode(modeWanted,$('modeWord').value);
 };
+$('wordForm').onsubmit=async event=>{
+  event.preventDefault();
+  if($('wordNew').value!==$('wordAgain').value){ toast('两次输入的安全词不一样'); return; }
+  try{
+    drawPermissions(await api('/api/permissions',{safeword:$('wordNew').value,old_safeword:$('wordOld').value}));
+    $('wordForm').reset(); toast('安全词已保存');
+  }catch(e){ toast(e.message); }
+};
+const ACTION_NAMES={run_cmd:'执行命令',write_file:'写文件',read_file:'读文件',delete_file:'删除文件',list_dir:'查看文件夹',
+  search_files:'搜索文件',see_image:'看图片',install_app:'安装软件',android:'操作手机',app:'操作程序',music:'控制音乐',remind:'提醒',todo:'改任务清单',web_search:'联网搜索',web_read:'打开网页',lab_calc:'计算实验数据',make_report:'生成实验报告',beat_video:'做卡点视频',
+  remember:'记住偏好',forget:'删除记忆',recall:'查看记忆',edit_video:'剪视频',make_docx:'生成 Word',make_pptx:'生成 PPT',
+  make_xlsx:'生成 Excel',make_dayplan:'生成规划表',system_info:'查看电脑状态',gpu_check:'检查显卡'};
 function showApproval(item, col){
-  const box=el('div','tool');
-  box.appendChild(el('p',null,'需要你批准：'+item.name));
+  const box=el('div','tool approval'+(item.extreme?' extreme':''));
+  box.appendChild(el('p',null,(item.extreme?'需要安全词：':'需要你批准：')+(ACTION_NAMES[item.name]||item.name)));
+  if(item.reason) box.appendChild(el('p','why','原因：'+item.reason));
   // Approval must show the exact action even when routine execution details are collapsed.
   const detail=el('pre',null,JSON.stringify(item.args,null,2));
   detail.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;padding:10px';
   box.appendChild(detail);
+  let word=null;
+  if(item.extreme){
+    word=el('input'); word.type='password'; word.autocomplete='off'; word.placeholder='输入安全词'; word.setAttribute('aria-label','安全词');
+    box.appendChild(word);
+  }
+  const answer=async allow=>{
+    if(allow && word && !word.value.trim()){ toast('请先输入安全词'); word.focus(); return; }
+    box.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{ await api('/api/approve',{token:item.token,allow,...(word&&allow?{safeword:word.value}:{})}); box.remove(); }
+    catch(e){ toast(e.message); if(word) word.value=''; box.querySelectorAll('button').forEach(b=>b.disabled=false); }
+  };
+  if(word) word.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); answer(true); } });
   for(const [label,allow] of [['批准这一次',true],['拒绝',false]]){
     const button=el('button',null,label);
-    button.onclick=async()=>{
-      box.querySelectorAll('button').forEach(b=>b.disabled=true);
-      try {await api('/api/approve',{token:item.token,allow});box.remove();}
-      catch(e){toast(e.message);box.querySelectorAll('button').forEach(b=>b.disabled=false);}
-    };
+    button.onclick=()=>answer(allow);
     box.appendChild(button);
   }
+  if(item.timeout) box.appendChild(el('p','tip',Math.round(item.timeout/60)+' 分钟内没有批准会自动取消'));
   col.appendChild(box);log.scrollTop=log.scrollHeight;
 }
 
@@ -2736,7 +3052,7 @@ async function send(){
      后面带了要求就照常走完整流程，另外在服务端加一句提示，免得它把这个称呼理解成
      "用户在自称亲爱的"（她在人设里本来就管主人叫亲爱的）。 */
   const wk = wakeCheck(text);
-  if (wk.wake && !wk.rest && $('permissionMode').value !== 'ask') { inp.value = ''; inp.style.height = '56px'; wakeAnswer(); return; }
+  if (wk.wake && !wk.rest && permMode !== 'ask') { inp.value = ''; inp.style.height = '56px'; wakeAnswer(); return; }
   if (!cur()) { newSession(); }
   const requestSpeak = autoSpeak && !speechOccupied();
   busy = true; inp.value = ''; inp.style.height = '56px'; $('send').disabled = true;
@@ -2795,6 +3111,8 @@ async function send(){
           if (requestSpeak && streamSpeak) {
             speechFeed(j.content);          // 边收边送合成，不阻塞正文显示
           }
+        } else if (j.type === 'sources') {
+          asst.sources = j.items;         // 来源网址单独列出，不混进正文，也不会被念出来
         } else if (j.type === 'approval') {
           showApproval(j, col);
         } else if (j.type === 'tool') {
@@ -2803,7 +3121,7 @@ async function send(){
           const fresh = renderItem(asst, true);
           log.appendChild(fresh);
           row = fresh; col = fresh.firstElementChild;
-          const cards = row.querySelectorAll('.tool');
+          const cards = row.querySelectorAll('.tool:not(.approval)');
 
         } else if (j.type === 'tool_result') {
           for (let i = asst.tools.length - 1; i >= 0; i--) {
@@ -2811,7 +3129,7 @@ async function send(){
               asst.tools[i].result = j.result; break;
             }
           }
-          const cards = row.querySelectorAll('.tool');
+          const cards = row.querySelectorAll('.tool:not(.approval)');
           const last = asst.tools[asst.tools.length - 1];
           if (cards.length && last) {
             const c = cards[cards.length - 1];
@@ -3046,31 +3364,6 @@ function drawReminders(j){
   const items = j.items || [];
   const box = $('remList');
   box.innerHTML = '';
-  const railT = $('railTasks');
-  if (railT) {
-    railT.innerHTML = '';
-    if (items.length) {
-      items.slice(0, 3).forEach(it => {
-        const row = el('div', 'rail-task');
-        row.appendChild(el('span', 'box'));
-        const t = el('span', 't');
-        t.appendChild(el('span', 'tm', it.time + ' '));
-        t.appendChild(document.createTextNode(it.text || ''));
-        row.appendChild(t);
-        railT.appendChild(row);
-      });
-    } else {
-      [['整理工作目录', '帮我看看工作目录里有什么，顺便整理一下'],
-       ['安排今天', '帮我安排今天的时间，先看看我的习惯'],
-       ['听点什么', '看看我最近爱听什么，然后放首歌']].forEach(([label, q]) => {
-        const row = el('div', 'rail-task');
-        row.appendChild(el('span', 'box'));
-        row.appendChild(el('span', 't', label));
-        row.onclick = () => quickSend(q);
-        railT.appendChild(row);
-      });
-    }
-  }
   const railR = $('railReminders');
   if (railR) {
     railR.innerHTML = '';
@@ -3131,7 +3424,7 @@ $('remTest').onclick = async () => {
   await remApi({action: 'test', text: '我是梅梅，到点我会这样提醒你。'});
 };
 loadReminders();
-setInterval(loadReminders, 20000);
+poll(loadReminders, 20000);
 
 /* ---------------- 听歌口味（她自动记的） ---------------- */
 async function loadTaste(){
@@ -3150,7 +3443,7 @@ async function loadTaste(){
 }
 $('tasteReload').onclick = loadTaste;
 loadTaste();
-setInterval(loadTaste, 60000);
+poll(loadTaste, 60000);
 
 /* ---------------- 表情包回复 ---------------- */
 let stickerItems = [];
@@ -3172,7 +3465,7 @@ function pickSticker(userText, replyText){
   const explicit = /表情包|发个表情|来个表情/.test(u);
   if (!r.trim() && !explicit) return null;
   if (!explicit && (r.includes('```') || r.length > 1200 || /（(?:连接失败|出错)：/.test(r)
-      || /去世|葬礼|自杀|自残|丧亲/.test(u+r))) return null;
+      || /去世|葬礼|自杀|自残|自伤|轻生|割腕|手腕|不想活|活不下去|想死|消失|12356|丧亲/.test(u+r))) return null;
   const content = (explicit ? u + '。' + r : r)
     .replace(/[《「“][^》」”]*[》」”]/g,'')
     .replace(/(?:没有|并不|不必|无需|并非|不是|别再|不要)(?:再|很|感到)?(?:叹气|无语|疑惑|奖励|休息|完成|睡觉)/g,'');
@@ -3281,7 +3574,88 @@ setInterval(refreshRailClock, 30000);
 if ($('sessSearch')) {
   $('sessSearch').addEventListener('input', renderSessions);
 }
-if ($('railNewTask')) $('railNewTask').onclick = newSession;
+/* ---------------- 今日任务（能打勾的清单） ---------------- */
+let tasksShown = '';
+function localStamp(date){
+  const p = n => String(n).padStart(2, '0');
+  return date.getFullYear() + '-' + p(date.getMonth() + 1) + '-' + p(date.getDate()) + 'T' + p(date.getHours()) + ':' + p(date.getMinutes());
+}
+async function changeTask(body){
+  try { drawTasks(await api('/api/tasks', body), true); return true; }
+  catch (e) { toast(e.message); loadTasks(true); return false; }
+}
+function shortStamp(stamp){
+  return stamp.slice(0, 10) === localStamp(new Date()).slice(0, 10) ? stamp.slice(11) : stamp.slice(5);
+}
+function taskRow(task){
+  const row = el('div', 'task-row' + (task.done ? ' done' : ''));
+  const tick = el('input'); tick.type = 'checkbox'; tick.checked = task.done; tick.setAttribute('aria-label', '完成：' + task.text);
+  tick.onchange = () => changeTask({action: 'change', id: task.id, done: tick.checked});
+  const text = el('button', 't', task.text); text.title = '点一下修改';
+  text.onclick = () => editTask(row, task);
+  row.append(tick, text);
+  const notes = [];
+  if (task.left_from) notes.push(task.left_from.slice(5) + ' 留下');
+  if (task.later) notes.push(task.date.slice(5));
+  if (task.remind_at && !task.done) notes.push('⏰ ' + shortStamp(task.remind_at));
+  if (notes.length) row.appendChild(el('span', 'tm', notes.join(' · ')));
+  const del = el('button', 'del', '✕'); del.title = '删掉这条'; del.setAttribute('aria-label', '删掉：' + task.text);
+  del.onclick = () => changeTask({action: 'delete', id: task.id});
+  row.appendChild(del);
+  return row;
+}
+function editTask(row, task){
+  if (task.done) return;
+  const form = el('form', 'task-form'); form.autocomplete = 'off'; form.dataset.editing = '1';
+  const text = el('input'); text.value = task.text; text.maxLength = 200; text.setAttribute('aria-label', '任务内容');
+  const when = el('input'); when.type = 'datetime-local'; when.value = (task.remind_at || '').replace(' ', 'T'); when.setAttribute('aria-label', '提醒时间');
+  const label = el('label', null, '提醒（清空就是不提醒）');
+  const save = el('button', 'mini wide', '保存'); save.type = 'submit';
+  const back = el('button', 'mini wide', '取消'); back.type = 'button'; back.onclick = () => loadTasks(true);
+  form.append(text, label, when, save, back);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const before = (task.remind_at || '').replace(' ', 'T');
+    const body = {action: 'change', id: task.id, text: text.value};
+    if (when.value !== before) body.remind = when.value;     // an old, already rung time stays as it was
+    try { drawTasks(await api('/api/tasks', body), true); } catch (e) { toast(e.message); }
+  };
+  row.replaceWith(form); text.focus();
+}
+function drawTasks(view, force){
+  const box = $('railTasks'), now = JSON.stringify(view) + new Date().toDateString();
+  // The list refreshes by itself; never wipe a line the user is editing.
+  if (!force && (now === tasksShown || box.querySelector('[data-editing]'))) return;
+  tasksShown = now; box.innerHTML = '';
+  const left = view.today.filter(t => !t.done).length;
+  $('taskBtn').textContent = '今日任务' + (left ? ' · ' + left : '');
+  view.today.forEach(t => box.appendChild(taskRow(t)));
+  if (!view.today.length) box.appendChild(el('div', 'rail-empty', '今天还没有任务。点 ＋ 加一条，或让她帮你安排今天。'));
+  if (view.later.length) {
+    box.appendChild(el('div', 'rail-empty', '之后的'));
+    view.later.forEach(t => box.appendChild(taskRow({...t, later: true})));
+  }
+}
+async function loadTasks(force){
+  try { const r = await fetch('/api/tasks'); if (r.ok) drawTasks(await r.json(), force); }
+  catch (e) { if (!tasksShown) $('railTasks').textContent = '（读不到任务，后端没在运行？）'; }
+}
+$('railNewTask').onclick = () => { $('taskForm').hidden = !$('taskForm').hidden; if (!$('taskForm').hidden) $('taskText').focus(); };
+$('taskRemindOn').onchange = () => {
+  const on = $('taskRemindOn').checked;
+  $('taskRemindAt').hidden = !on;
+  if (on) $('taskRemindAt').value = localStamp(new Date(Date.now() + 3600000));
+};
+$('taskForm').onsubmit = async event => {
+  event.preventDefault();
+  const on = $('taskRemindOn').checked, at = $('taskRemindAt').value;
+  if (on && !at) { toast('选一下几点提醒'); return; }
+  const body = {action: 'add', text: $('taskText').value, remind: on ? at : ''};
+  if (on && at.slice(0, 10) > localStamp(new Date()).slice(0, 10)) body.date = at.slice(0, 10);
+  if (await changeTask(body)) { $('taskForm').reset(); $('taskRemindAt').hidden = true; $('taskText').focus(); }
+};
+loadTasks();
+poll(loadTasks, 5000);
 if ($('wdEdit')) $('wdEdit').onclick = () => {
   setDrawer(true);
   setTimeout(() => $('wdIn') && $('wdIn').focus(), 220);
@@ -3370,6 +3744,7 @@ function syncRail(){
   $('railToggle').textContent = open ? '侧栏 ›' : '‹ 侧栏';
   $('railToggle').title = open ? '收起右侧栏' : '展开右侧栏';
   $('rail').inert = !open;
+  $('taskBtn').hidden = open;     // the open column shows the list itself
 }
 function closeRail(){
   if (window.innerWidth <= 1180) document.body.classList.remove('rail-open');
@@ -3384,6 +3759,12 @@ $('railToggle').onclick = () => {
   if (document.body.classList.contains('rail-open')) $('railClose').focus();
 };
 $('railClose').onclick = closeRail;
+$('taskBtn').onclick = () => {
+  if ($('settingsPanel').open) $('settingsPanel').close();
+  $('railToggle').click();
+  $('railTasks').closest('.rail-card').scrollIntoView({block: 'nearest'});
+  $('railNewTask').focus({preventScroll: true});
+};
 $('railBack').onclick = closeRail;
 document.addEventListener('keydown',e => {
   if (e.key === 'Escape' && document.body.classList.contains('rail-open')) closeRail();
@@ -3538,8 +3919,9 @@ $('modelTest').onclick=()=>void submitModelSettings(true);
 
 loadConfig().catch(e => toast('读取配置失败：' + e.message));
 // 8 秒探一次：后端被杀掉的话，页面对 CPU 状态、提示文字、背景恢复都能更快反应过来
-check(); setInterval(check, 8000);
+check(); poll(check, 8000);
 render(); inp.focus();
+chatSync();      // 从文件读回聊天记录；有旧记录就搬过去
 </script>
 </body>
 </html>

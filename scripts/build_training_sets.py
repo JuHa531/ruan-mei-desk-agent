@@ -4,7 +4,7 @@ r"""
 
 流程
 ----
-    1. 你校对 G:\ai\data\story_final.jsonl（一行一条，只改文字别动 JSON 结构）
+    1. 你校对 H:\ai\data\story_final.jsonl（一行一条，只改文字别动 JSON 结构）
     2. 跑本脚本生成训练集
     3. 用生成的某个文件去训练
 
@@ -35,9 +35,9 @@ def norm(s):
 
 def main():
     p = argparse.ArgumentParser(description="生成多种训练集")
-    p.add_argument("--src", default=r"G:\ai\data\story_final.jsonl",
+    p.add_argument("--src", default=r"H:\ai\data\story_final.jsonl",
                    help="校对好的主数据")
-    p.add_argument("--outdir", default=r"G:\ai\data\sets")
+    p.add_argument("--outdir", default=r"H:\ai\data\sets")
     p.add_argument("--min-len", type=int, default=8)
     args = p.parse_args()
 
@@ -86,10 +86,10 @@ def main():
     print("")
     print("  训练示例：")
     print("    # 只学语气（推荐先试这个）")
-    print('    python scripts\\train_qlora.py --data "%s" --out G:\\ai\\out\\style1 --offline --epochs 1 --max-seq-length 512'
+    print('    python scripts\\train_qlora.py --data "%s" --out H:\\ai\\out\\style1 --offline --epochs 1 --max-seq-length 512'
           % os.path.join(args.outdir, "train_style.jsonl"))
     print("    # 全部数据")
-    print('    python scripts\\train_qlora.py --data "%s" --out G:\\ai\\out\\all1 --offline --no-think --epochs 1 --max-seq-length 1024'
+    print('    python scripts\\train_qlora.py --data "%s" --out H:\\ai\\out\\all1 --offline --no-think --epochs 1 --max-seq-length 1024'
           % os.path.join(args.outdir, "train_all.jsonl"))
 
 

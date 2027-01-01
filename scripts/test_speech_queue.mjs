@@ -50,7 +50,7 @@ const decoding = [], scheduled = [];
 const playbackState = {on:true, generation:1, next:0, audio:new Map([[0,new ArrayBuffer(4)]]), decoded:new Map()};
 const playback = {sp:playbackState,
   speechCtx:()=>({state:'running', decodeAudioData:()=>new Promise(resolve=>decoding.push(resolve))}),
-  scheduleBuffer:(buffer)=>scheduled.push(buffer), revealUpTo(){}, sayState(){}};
+  scheduleBuffer:(buffer)=>scheduled.push(buffer), revealUpTo(){}, sayState(){}, speechMaybeDone(){}};
 vm.createContext(playback);
 vm.runInContext(html.slice(html.indexOf('let spPumping ='),html.indexOf('function speechFeed(')) + '\nthis.pumpSpeech = pumpSpeech;',playback);
 const pending = playback.pumpSpeech();
@@ -102,3 +102,35 @@ for(let i=1;i<englishParts.length;i++){
             'English words must remain intact across TTS requests');
 }
 console.log('PASS: streaming preserves complete English words');
+
+// Late second chunk: it arrives after the first one finished playing. The queue
+// must not be declared done while that chunk is still being decoded.
+for (const badAudio of [false, true]) {
+  let resolveDecode, rejectDecode;
+  const played = [];
+  const ctx = {state:'running', currentTime:10,
+    decodeAudioData:()=>new Promise((resolve,reject)=>{resolveDecode=resolve;rejectDecode=reject;})};
+  const late = {on:true, generation:1, seq:2, next:1, active:0, failed:0, nextAt:5, ctx,
+    controllers:new Set(), parts:['第一句。'], audio:new Map(), decoded:new Map(), released:true, watch:0};
+  const page = {sp:late, busy:false, SP_CONC:1, AbortController, setTimeout, clearTimeout,
+    fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)}), pickTone:()=>'calm',
+    speechCtx:()=>ctx, revealUpTo(){}, sayState(){}, refreshSpeechButtons(){}, cacheStreamedSpeech(){},
+    bgHoldEndAfter(){}, scheduleBuffer:(buffer,seq)=>{played.push(seq);late.nextAt=ctx.currentTime+3;}};
+  vm.createContext(page);
+  vm.runInContext(html.slice(html.indexOf('async function synthChunk('),html.indexOf('/* 把这次流式朗读的每一块'))
+    + html.slice(html.indexOf('let spPumping ='),html.indexOf('function speechFeed('))
+    + '\nthis.synthChunk = synthChunk;', page);
+  await page.synthChunk('后面的句子。',1,'calm');
+  await waitFor(()=>resolveDecode);
+  assert.equal(late.on,true,'speech must stay on while a late chunk is decoding');
+  if (badAudio) {
+    rejectDecode(new Error('bad audio'));
+    await waitFor(()=>late.on===false);
+    assert.deepEqual(played,[]);
+  } else {
+    resolveDecode({});
+    await waitFor(()=>played.length===1);
+    assert.deepEqual(played,[1],'the late chunk must be played');
+  }
+}
+console.log('PASS: a chunk arriving after a playback gap is still played; bad audio releases the queue');

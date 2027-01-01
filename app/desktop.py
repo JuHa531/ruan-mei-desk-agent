@@ -16,7 +16,7 @@
 用法（双击桌面「梅梅」其实跑的就是它）：
     D:\\ai\\envs\\llm\\python.exe app\\desktop.py
 可选参数：
-    --workdir <目录>   梅梅能改的文件范围，默认 C:\\Users\\user\\Documents\\rm-workspace
+    --workdir <目录>   梅梅能改的文件范围，默认 %USERPROFILE%\\Documents\\rm-workspace
     --port 7788        换个端口
     --debug            开右键菜单和 DevTools（按 F12）
     --no-voice         不动语音那三个服务（调试界面时快一点）

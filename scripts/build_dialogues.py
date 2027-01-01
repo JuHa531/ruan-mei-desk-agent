@@ -18,8 +18,8 @@ r"""
 
 用法
 ----
-    python build_dialogues.py --src G:\ai\data\story.jsonl.all.txt \
-                              --out G:\ai\data\dialogues.jsonl
+    python build_dialogues.py --src H:\ai\data\story.jsonl.all.txt \
+                              --out H:\ai\data\dialogues.jsonl
 """
 
 import argparse

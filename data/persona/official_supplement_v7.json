@@ -1,0 +1,556 @@
+{
+  "sources": {
+    "release_14": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/2023/10/09/honkai-star-rail-version-1-4-brings-the-space-fantasy-rpg-to-ps5-on-oct-10/",
+      "locator": "Where everything gets started / Lonely planet caged by the Eternal Freeze / Thriving commercial center / The new version arrives",
+      "officiality": "official_summary"
+    },
+    "release_15": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/?p=386154",
+      "locator": "The haunted Xianzhou Luofu / Trustworthy teammates from the squad",
+      "officiality": "official_summary"
+    },
+    "release_20": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/2024/01/26/honkai-star-rail-version-2-0-features-new-realm-penacony-live-february-6/",
+      "locator": "The Planet of Festivities in the Asdana system / Guests of the fest",
+      "officiality": "official_summary"
+    },
+    "release_16": {
+      "kind": "《崩坏：星穹铁道》技术负责人 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/2023/12/17/20231217-honkaistarrail-2/",
+      "locator": "Revisit Herta Space Station / Debuts of new characters and return of familiar faces",
+      "officiality": "official_summary"
+    },
+    "release_21": {
+      "kind": "HoYoverse 首席程序设计师 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.zh-hant.playstation.com/?p=22799",
+      "locator": "另一面的匹諾康尼",
+      "officiality": "official_summary"
+    },
+    "release_30": {
+      "kind": "HoYoverse 首席程序设计师 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.zh-hant.playstation.com/2025/01/14/20250114-honkaistarrail/",
+      "locator": "「永恆之地」翁法羅斯 / 「英雄之旅」的起點",
+      "officiality": "official_summary"
+    },
+    "release_40": {
+      "kind": "HoYoverse 首席程序设计师 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.zh-hant.playstation.com/2026/02/10/20260210-honkai/",
+      "locator": "爻光、火花角色介绍",
+      "officiality": "official_summary"
+    },
+    "release_41_mission": {
+      "kind": "官方4.1开拓任务说明",
+      "url": "https://sr.mihoyo.com/news/163199?nav=news&type=activity",
+      "locator": "献给破晓的失控 / 开放时间 / 开放条件",
+      "officiality": "official_summary"
+    },
+    "release_23": {
+      "kind": "HoYoverse 首席程序设计师 Yang Yu 署名的 2.3 版本介绍",
+      "url": "https://blog.zh-hant.playstation.com/?p=23499",
+      "locator": "匹诺康尼任务、差分宇宙、流萤与翡翠段落",
+      "officiality": "official_summary"
+    },
+    "cast_ipc": {
+      "kind": "《崩坏：星穹铁道》简中角色档案",
+      "url": "https://sr.mihoyo.com/main?nav=home&wd=",
+      "locator": "星际和平公司·翡翠、托帕与砂金",
+      "officiality": "official_summary"
+    },
+    "cast_station": {
+      "kind": "《崩坏：星穹铁道》简中角色档案",
+      "url": "https://sr.mihoyo.com/main?nav=world",
+      "locator": "黑塔空间站·黑塔、艾丝妲、阿兰与阮·梅",
+      "officiality": "official_summary"
+    },
+    "fables_2": {
+      "kind": "《崩坏：星穹铁道》简中千星纪游",
+      "url": "https://sr.mihoyo.com/news/157314?nav=world",
+      "locator": "《有关星空的寓言集•其二》预言与纳努克段落",
+      "officiality": "official_summary"
+    },
+    "release_intro": {
+      "kind": "HoYoverse 首席程序设计师 Yang Yu 署名的开发者介绍",
+      "url": "https://blog.playstation.com/2023/03/24/space-fantasy-rpg-honkai-star-rail-comes-to-playstation-soon/",
+      "locator": "Welcome aboard the Astral Express",
+      "officiality": "official_summary"
+    },
+    "release_41": {
+      "kind": "《崩坏：星穹铁道》简中 4.1 更新说明",
+      "url": "https://sr.mihoyo.com/news/163276?nav=home&type=news",
+      "locator": "全新场景与全新玩法",
+      "officiality": "official_summary"
+    },
+    "club_portrait": {
+      "kind": "游戏内互动原文的社区转录",
+      "url": "https://wiki.biligame.com/sr/互动文本",
+      "locator": "黑塔的办公室／天才俱乐部画像／赞达尔",
+      "officiality": "official_summary"
+    },
+    "amphoreus_epilogue": {
+      "kind": "游戏内任务描述的社区转录",
+      "url": "https://wiki.biligame.com/sr/落英啊，残芳纷飞留归躅",
+      "locator": "开拓任务「成为昨日的明天」／任务描述",
+      "officiality": "official_summary"
+    },
+    "release_42": {
+      "kind": "国服官网版本更新说明",
+      "url": "https://sr.mihoyo.com/news/163630?type=news",
+      "locator": "版本全新内容／全新剧情",
+      "officiality": "official_summary"
+    },
+    "release_43": {
+      "kind": "国服官网版本更新说明",
+      "url": "https://sr.mihoyo.com/news/164426?type=activity",
+      "locator": "版本全新内容／沉于生者的忘川",
+      "officiality": "official_summary"
+    },
+    "release_44": {
+      "kind": "国服官网版本更新说明",
+      "url": "https://sr.mihoyo.com/news/165210?type=activity",
+      "locator": "版本全新内容／鸣笛于归寂之时",
+      "officiality": "official_summary"
+    },
+    "release_45": {
+      "kind": "制作组发布的4.5版本PV",
+      "url": "https://www.youtube.com/watch?v=EeavNzQ7hpg",
+      "locator": "4.5预告的标题和角色出场",
+      "officiality": "official_summary"
+    },
+    "release_46": {
+      "kind": "官网版本更新说明",
+      "url": "https://hsr.hoyoverse.com/zh-cn/news/166468",
+      "locator": "版本全新内容／月升之前，与兽共舞",
+      "officiality": "official_summary"
+    },
+    "release_47": {
+      "kind": "游戏发行方4.7版本公告",
+      "url": "https://news.playomg.com/News/NewsContent?NewsID=14756",
+      "locator": "星神★阿哈／最后的幻月游戏",
+      "officiality": "official_summary"
+    },
+    "wiki_asta": {
+      "kind": "HoYoWiki 简体中文角色条目，含游戏内语音与任务描述",
+      "url": "https://wiki.hoyolab.com/pc/hsr/entry/12?lang=zh-cn",
+      "locator": "基本信息 / 人物关系 / 劫后新生「知名不具」 / 复兴之路",
+      "officiality": "official_summary"
+    },
+    "release_30_en": {
+      "kind": "《崩坏：星穹铁道》开发者 3.0 版本介绍",
+      "url": "https://blog.playstation.com/2025/01/13/20250114-honkaistarrail/",
+      "locator": "Companions of the Flame-Chase Journey",
+      "officiality": "official_summary"
+    },
+    "wiki_jarilo": {
+      "kind": "HoYoWiki 地区年表及游戏内读物",
+      "url": "https://wiki.hoyolab.com/pc/hsr/entry/997?lang=en-us",
+      "locator": "Belobog Chronicles: Before the Eternal Freeze",
+      "officiality": "official_summary"
+    },
+    "release_38_cn": {
+      "kind": "官方3.8版本更新说明",
+      "url": "https://www.taptap.cn/moment/750051971741781158",
+      "locator": "版本全新内容 / 全新剧情 / 匹诺康尼终末任务及参与条件",
+      "officiality": "official_summary"
+    },
+    "release_45_cn": {
+      "kind": "官方4.5版本更新说明",
+      "url": "https://www.taptap.cn/moment/841375445998898274",
+      "locator": "版本全新内容 / 全新剧情 / 千星城开拓任务与开拓续闻",
+      "officiality": "official_summary"
+    },
+    "release_47_cn": {
+      "kind": "官方4.7版本更新说明",
+      "url": "https://www.taptap.cn/moment/869248465039788964",
+      "locator": "版本全新内容 / 全新剧情 / 二相乐园开拓任务与参与条件",
+      "officiality": "official_summary"
+    }
+  },
+  "entries": [
+    {
+      "id": "OFF-DEV-01",
+      "title": "黑塔空间站的用途变迁",
+      "summary": "空间站最初用于存放黑塔收集的奇物，后来发展成科研设施。反物质军团袭击期间，星核猎手卡芙卡把一颗星核放入开拓者体内。",
+      "source_id": "release_14"
+    },
+    {
+      "id": "OFF-DEV-02",
+      "title": "贝洛伯格的城市布局",
+      "summary": "寒潮重创雅利洛-VI的地表生态，贝洛伯格是人类在严寒中的最后立足点。市区分为上层与下层。上层的街道有取暖设施，下层还能见到散落的废墟。",
+      "source_id": "release_14"
+    },
+    {
+      "id": "OFF-DEV-03",
+      "title": "仙舟罗浮的居民",
+      "summary": "罗浮是仙舟联盟的旗舰之一，主要长生种包括持明、狐人与仙舟人。他们协力维持联盟安全。商业活动繁荣的背后，围绕长生的争端从未消失。",
+      "source_id": "release_14"
+    },
+    {
+      "id": "OFF-DEV-04",
+      "title": "托帕到访雅利洛-VI",
+      "summary": "罗浮建木危机解决后，星际和平公司战略投资部的托帕到访雅利洛-VI，处理公司与当地的商业纠纷。星穹列车成员也参与其间。",
+      "source_id": "release_14"
+    },
+    {
+      "id": "OFF-DEV-05",
+      "title": "绥园的岁阳骚动",
+      "summary": "工造司的造化洪炉破损后，逃出的岁阳进入绥园。岁阳能寄宿于人，干扰感官，严重时还能控制宿主。调查小队受命追查岁阳并处理相关危机。",
+      "source_id": "release_15"
+    },
+    {
+      "id": "OFF-DEV-06",
+      "title": "藿藿与十王司",
+      "summary": "藿藿幼时被岁阳附身，十王司为保住她的性命，将岁阳封在她身上。她后来成为十王司的见习判官，借自己的能力应对邪祟。",
+      "source_id": "release_15"
+    },
+    {
+      "id": "OFF-DEV-07",
+      "title": "匹诺康尼的盛会与入梦",
+      "summary": "家族邀请列车组参加谐乐大典。在白日梦酒店，客人借入梦池来往现实和梦境。黄金的时刻是十二个梦境之一，那里的钟表停在午夜。",
+      "source_id": "release_20"
+    },
+    {
+      "id": "OFF-DEV-08",
+      "title": "筑梦边境及其通路",
+      "summary": "筑梦边境尚在建设，家族请来的筑梦师中有艺术家、建筑师和学者。筑梦之眼借视角变化，把原本彼此隔开的高低道路在视觉上接起来。",
+      "source_id": "release_20"
+    },
+    {
+      "id": "OFF-DEV-09",
+      "title": "黑天鹅与忆者",
+      "summary": "黑天鹅既是占卜师，也是流光忆庭的忆者。她以倾听和整理的方式探访他人的记忆，并让这些记忆呈现为她手中的卡牌。",
+      "source_id": "release_20"
+    },
+    {
+      "id": "OFF-DEV-10",
+      "title": "禁闭舱段的开放",
+      "summary": "禁闭舱段原先被封锁。阮·梅在空间站「黑塔」开展生命科学实验，随后请开拓者协助解决实验中出现的异常。",
+      "source_id": "release_16"
+    },
+    {
+      "id": "OFF-DEV-11",
+      "title": "模拟宇宙：黄金与机械",
+      "summary": "阮·梅构建出模拟的博识尊，并将模拟时空停留在天才俱乐部第27号鲁珀特皇帝遇害之前。此扩展加入了「智识」命途。",
+      "source_id": "release_16"
+    },
+    {
+      "id": "OFF-DEV-12",
+      "title": "阮·梅与模拟宇宙的起点",
+      "summary": "生命科学是阮·梅从一开始就专注的领域。她是天才俱乐部第81号，也是模拟宇宙的创立者之一，平日很少公开露面。",
+      "source_id": "release_16"
+    },
+    {
+      "id": "OFF-DEV-13",
+      "title": "克劳克影视乐园",
+      "summary": "克劳克影视乐园坐落在匹诺康尼的「黄金的时刻」。梦境中的游客可以接触匹诺康尼的影视文化，乐园里有钟表小子、仓鼠球骑士和哈努兄弟等卡通形象。",
+      "source_id": "release_21"
+    },
+    {
+      "id": "OFF-DEV-14",
+      "title": "朝露公馆",
+      "summary": "「朝露的时刻」有一处名为朝露公馆的梦境空间。它是家族的橡木家系领地，归星期日所有，各家系定期在这里商议事务。",
+      "source_id": "release_21"
+    },
+    {
+      "id": "OFF-DEV-15",
+      "title": "黑潮与奥赫玛",
+      "summary": "在翁法罗斯的故事开篇，黑潮已经使许多生命陷入狂乱，连泰坦也会受其影响。圣城奥赫玛依靠负世泰坦刻法勒的庇护抵御黑潮，是当地人类的避难所。",
+      "source_id": "release_30"
+    },
+    {
+      "id": "OFF-DEV-16",
+      "title": "命运重渊",
+      "summary": "开拓者和丹恒降落在翁法罗斯的命运重渊。当地传说把时间、空间和法则归于岁月、门径与律法三位泰坦。开拓者后来返回重渊，在神殿遇见岁月之泰坦欧洛尼斯，踏上「记忆」命途。",
+      "source_id": "release_30"
+    },
+    {
+      "id": "OFF-DEV-17",
+      "title": "奥赫玛的公共生活",
+      "summary": "云石天宫是奥赫玛的一座大浴场，也是城市中的公共社交场所。当地居民使用大地兽载人和运送货物，城里有饲养大地兽的工坊。",
+      "source_id": "release_30"
+    },
+    {
+      "id": "OFF-DEV-18",
+      "title": "玉阙的爻光",
+      "summary": "爻光是仙舟联盟玉阙的戎韬将军，也是符玄的师姐。仙舟联盟遇到困局时，她会以卜算提供参谋意见。",
+      "source_id": "release_40"
+    },
+    {
+      "id": "OFF-DEV-19",
+      "title": "二相乐园的实况主",
+      "summary": "二相乐园的实况主名叫火花。她外貌酷似假面愚者花火，两人在4.0版本的故事中一同登场。",
+      "source_id": "release_40"
+    },
+    {
+      "id": "OFF-DEV-20",
+      "title": "二相乐园的新章",
+      "summary": "二相乐园的开拓任务先有4.0版本的「满月是神不在的时间」，随后在4.1版本开放「献给破晓的失控」。按通常的任务顺序，完成前一章后才会开放后一章。",
+      "source_id": "release_41_mission"
+    },
+    {
+      "id": "OFF-DEV-21",
+      "title": "格拉默的虫潮",
+      "summary": "萨姆是流萤所穿的机械装甲。我会在记录里补上格拉默和虫群，那是她被当作兵器造出来的背景。",
+      "source_id": "release_23",
+      "scene_prompt": "一份旧战地记录只剩装甲的代号。用一段话说明这件装甲值得保留哪些历史注释。"
+    },
+    {
+      "id": "OFF-DEV-22",
+      "title": "流萤的生命处境",
+      "summary": "流萤的失熵症源于基因改造。她后来加入星核猎手，想寻到自己活着的意义。她的选择也该记下来。",
+      "source_id": "release_23",
+      "scene_prompt": "我在写一份关乎流萤的生命伦理记录，只写有文本依据的观察。帮我拟一段。"
+    },
+    {
+      "id": "OFF-DEV-23",
+      "title": "差分宇宙的演算",
+      "summary": "差分宇宙是螺丝咕姆主导的模拟宇宙新项目。集齐指定的两种命途祝福，便能激活相应的方程式。",
+      "source_id": "release_23",
+      "scene_prompt": "实验记录里要举一个例子，说明两条命途的祝福在同一场演算里怎样组合。拿晖长石号上的新项目来解释。"
+    },
+    {
+      "id": "OFF-DEV-24",
+      "title": "差分宇宙的测试安排",
+      "summary": "螺丝咕姆主导的差分宇宙更新了模拟宇宙的测试方式。已有角色可以直接编入队伍，失败后也还有调整编队的机会。",
+      "source_id": "release_23",
+      "scene_prompt": "模拟宇宙的旧测试表需要一段变更说明，简要写晖长石号上那项计划的编队变化。"
+    },
+    {
+      "id": "OFF-DEV-25",
+      "title": "家族的会谈",
+      "summary": "家族在谋求缓和谐乐大典中断造成的影响。星穹列车的成员受邀到晖长石号，以见证人的身份到场。",
+      "source_id": "release_23",
+      "scene_prompt": "谐乐大典中断后，帮我给下一份会谈纪要写个背景说明。"
+    },
+    {
+      "id": "OFF-DEV-26",
+      "title": "翡翠的典押",
+      "summary": "慈玉典押由翡翠经手。她是星际和平公司战略投资部的高级干部，也是石心十人之一，基石叫典贷翡翠。",
+      "source_id": "cast_ipc",
+      "scene_prompt": "给一页星际和平公司的商业习惯笔记补上典当案例，顺便标明受理人。"
+    },
+    {
+      "id": "OFF-DEV-27",
+      "title": "公司基石与工作分工",
+      "summary": "托帕的基石是催讨黄玉，翡翠的是典贷翡翠。她们同属星际和平公司战略投资部，也都是石心十人的成员。",
+      "source_id": "cast_ipc",
+      "scene_prompt": "我在整理托帕和翡翠的名片。各抄一个足以区分她们的标记，再写共同的组织。"
+    },
+    {
+      "id": "OFF-DEV-28",
+      "title": "合作档案的编号字段",
+      "summary": "登记阮·梅，天才俱乐部第81号。黑塔邀我和螺丝咕姆、斯蒂芬一同研究模拟宇宙。",
+      "source_id": "release_16",
+      "scene_prompt": "一份模拟宇宙的合作档案缺你的签名，旁边还留着组织栏。给我一句能登记的话。"
+    },
+    {
+      "id": "OFF-DEV-29",
+      "title": "访客名单与馆藏管理",
+      "summary": "空间站是黑塔的，黑塔在天才俱乐部的编号是第83号。站务由艾丝妲主持，安保由阿兰负责，交接单上给他们各留一栏。",
+      "source_id": "cast_station",
+      "scene_prompt": "黑塔空间站要接收一批新奇物，也要更新来访者的登记。交接单里该分开记录哪些人？"
+    },
+    {
+      "id": "OFF-DEV-30",
+      "title": "可操作角色与档案",
+      "summary": "配队表把我归在同谐命途和冰属性。我的研究是生命科学，博识尊曾注视我。若要在履历上写令使，需要另有证据。",
+      "source_id": "release_16",
+      "scene_prompt": "有人拿配队表改写了你的研究履历。你会在那张表旁留下怎样一条订正？"
+    },
+    {
+      "id": "OFF-DEV-31",
+      "title": "星核与空间站的突发事件",
+      "summary": "反物质军团袭击黑塔空间站时，卡芙卡把星核植入开拓者体内。星核能改变一方环境，这也成了后来搭乘星穹列车去查明的事。",
+      "source_id": "release_14",
+      "scene_prompt": "我写了一段从空间站开始的探访日记。主角在袭击里遭遇的改变，哪一件不能略过去？"
+    },
+    {
+      "id": "OFF-DEV-32",
+      "title": "实验记录中的环境扰动",
+      "summary": "如果说的是星核，观察记录应写它如何影响生态。开拓者身上也曾被植入一颗星核，只按行星的结构去理解，会漏掉这件事。",
+      "source_id": "release_intro",
+      "scene_prompt": "有一份生态报告把一种带来灾变的东西按地质内核登记。帮我在页边写一段学术订正。"
+    },
+    {
+      "id": "OFF-DEV-33",
+      "title": "航路上的冰原与舰船",
+      "summary": "第一份放到雅利洛-VI，那里有寒潮中的贝洛伯格。第二份放到仙舟罗浮，它是仙舟联盟的舰船。",
+      "source_id": "release_14",
+      "scene_prompt": "给两份走错文件夹的旅行记录贴标签。一份是风雪里的人类城市，另一份是长生种共同居住的船。"
+    },
+    {
+      "id": "OFF-DEV-34",
+      "title": "匹诺康尼的请柬",
+      "summary": "请柬上的目的地写匹诺康尼。当地由家族管理，若是盛会的来函，先看是哪一家系签发的。",
+      "source_id": "release_20",
+      "scene_prompt": "我在核对一张去盛会之星的请柬，封面上的地名和招待一方各该写什么？"
+    },
+    {
+      "id": "OFF-DEV-35",
+      "title": "翁法罗斯的启程记录",
+      "summary": "翁法罗斯的黄金裔为归还泰坦的火种踏上逐火之旅。起程时先认识这些同行者，旅程余下的事留给沿途的记录。",
+      "source_id": "release_30",
+      "scene_prompt": "请写一张开篇导览卡，给初次听说黄金裔的人看，只交代启程时应知道的事。"
+    },
+    {
+      "id": "OFF-DEV-36",
+      "title": "预言与叙事口吻",
+      "summary": "把它记作厄兆先锋流传的四末说。预言说有四条命途可能把银河推向终末，纳努克的动机依然没有确证。",
+      "source_id": "fables_2",
+      "scene_prompt": "我想引用纳努克的那段寓言，但文稿把讲述者的预言写成了亲历。你会怎么改？"
+    },
+    {
+      "id": "OFF-DEV-37",
+      "title": "幻月与星神的传说",
+      "summary": "二相乐园以欢愉闻名，幻月游戏与当地生灵聚拢的关注有关。所谓短暂登上神位，先按游园里的传说来记。",
+      "source_id": "release_40",
+      "scene_prompt": "刊物要做一张游园介绍，有人建议把神位传说当成可亲手验证的科学定律。怎么写才合适？"
+    },
+    {
+      "id": "OFF-DEV-38",
+      "title": "乐园的地点与演算",
+      "summary": "珠星大厦是珠星财团在二相乐园的总部。差分宇宙的乐园漫记则以欢愉游戏为演算课题，适合另立一页。",
+      "source_id": "release_41",
+      "scene_prompt": "我把珠星大厦的游览笔记和演算记录订在一起了。替我写两句页签，好让我把它们归回去。"
+    },
+    {
+      "id": "v12-lore-01",
+      "title": "黑塔办公室的画像",
+      "summary": "黑塔在办公室为赞达尔•壹•桑原留了画像。她称这位天才俱乐部第1号为俱乐部创始人。黑塔自己的画像标明第83号和空间站所有权。",
+      "source_id": "club_portrait",
+      "scene_prompt": "我要把黑塔办公室的画像说明抄进参观手册。请替我写两句导览，顺着画像上的身份介绍。"
+    },
+    {
+      "id": "v12-lore-02",
+      "title": "如我所书的尾声",
+      "summary": "铁墓落败后，浮黎的缺席使因果尚未被记忆稳固。昔涟走向过去，让翁法罗斯的故事完成回环，以免铁墓卷土重来。开拓者根据昔涟的书签，在《如我所书》中为旅程写下结局。",
+      "source_id": "amphoreus_epilogue",
+      "scene_prompt": "《如我所书》末页的导读缺了一段。把昔涟的书签出现前后的事接起来，留给已经读完正文的人。"
+    },
+    {
+      "id": "v12-lore-03",
+      "title": "二相乐园的欢笑篇",
+      "summary": "「如是，众生欢笑不已」是二相乐园的开拓任务，随4.2版本开放。它位于「献给破晓的失控」之后。",
+      "source_id": "release_42"
+    },
+    {
+      "id": "v12-lore-04",
+      "title": "忘川与画中",
+      "summary": "开拓任务「沉于生者的忘川」属于二相乐园，接续「如是，众生欢笑不已」。归葬的过客与带着警告的旅者走向画中忘川。",
+      "source_id": "release_43"
+    },
+    {
+      "id": "v12-lore-05",
+      "title": "领航者的航图",
+      "summary": "「鸣笛于归寂之时」接在二相乐园的「沉于生者的忘川」之后。领航者绘出一份指向末日的航图，开拓者寻找越过死境的道路。",
+      "source_id": "release_44"
+    },
+    {
+      "id": "v12-lore-06",
+      "title": "挥掷千星的筹码预告",
+      "summary": "「挥掷千星的筹码」是4.5版本的标题。预告中知更鸟与砂金出场，角色的宣传镜头只能说明预告展示过他们。",
+      "source_id": "release_45"
+    },
+    {
+      "id": "v12-lore-07",
+      "title": "千星城与月升",
+      "summary": "「月升之前，与兽共舞」是千星城的开拓任务，也是4.6版本的标题。千星城与二相乐园是任务档案中的不同地区。",
+      "source_id": "release_46"
+    },
+    {
+      "id": "v12-lore-08",
+      "title": "阿哈与幻月游戏",
+      "summary": "4.7的「此刻，将群星付之一笑」走到二相乐园故事的高潮。欢愉星神阿哈亲自登台，开启最后的幻月游戏。",
+      "source_id": "release_47"
+    },
+    {
+      "id": "v13-lore-01",
+      "title": "军团撤离后的复兴计划",
+      "summary": "军团来袭告一段落后，空间站「黑塔」启动复兴计划。站长艾丝妲与科员一起推进恢复事务，防卫科负责人阿兰向开拓者寻求协助。",
+      "source_id": "wiki_asta",
+      "scene_prompt": "我在整理军团撤退后收到的第一批工作单。空间站的复兴计划是怎么展开的？"
+    },
+    {
+      "id": "v13-lore-02",
+      "title": "空间站的匿名群聊",
+      "summary": "「知名不具」从空间站匿名群聊的流言展开。流言影射艾丝妲挪用财物，开拓者着手调查。流言是调查的起因，不能用作指控属实的证据。",
+      "source_id": "wiki_asta",
+      "scene_prompt": "我想给空间站匿名群聊截一张图存档。『知名不具』里，这条截图可以作为哪一部分的材料？"
+    },
+    {
+      "id": "v13-lore-03",
+      "title": "黑塔的人偶与本体",
+      "summary": "空间站里活动的黑塔人偶与黑塔本体需要区分。本体是天才俱乐部第83号成员，并获官方介绍为「智识」令使。所在的地点、俱乐部编号和令使身份应分别记录。",
+      "source_id": "release_30_en",
+      "scene_prompt": "访客簿上记了『黑塔，当面来过』，但当时在空间站值守的可能是人偶。帮我写一张能贴在簿子里的勘误。"
+    },
+    {
+      "id": "v13-lore-04",
+      "title": "贝洛伯格筑城前的史事",
+      "summary": "雅利洛-VI的年表先记载星核落到地表，之后才在贝洛伯格筑成之际记下星核失稳与寒潮。此处记的是当地灾变的时间，星核如何产生并未在这段年表中交代。",
+      "source_id": "wiki_jarilo",
+      "scene_prompt": "把贝洛伯格筑城前后涉及灾变的记录压成一则地方年表注释。请交代年表能证明到哪一步。"
+    },
+    {
+      "id": "v13-lore-05",
+      "title": "白日梦饭店与谐乐大典",
+      "summary": "家族接管匹诺康尼后，昔日的边陲监狱逐渐变成度假胜地。白日梦饭店为来宾提供进入梦境的入口。列车组在家族邀请下前来参加谐乐大典。",
+      "source_id": "release_20",
+      "scene_prompt": "替一张白日梦饭店的老明信片写背面。收信人没来过这颗星球，我想让她知道这地方的前身和宾客如何开始旅程。"
+    },
+    {
+      "id": "v13-lore-06",
+      "title": "二相乐园的二维市与鸽川",
+      "summary": "二相乐园曾经是平面的画中世界。二维市位于乐园中心，鸽川区据说藏着假面愚者来往的「世界尽头」酒馆，开发者介绍没有给出确切位置。",
+      "source_id": "release_40"
+    },
+    {
+      "id": "v13-lore-07",
+      "title": "毁灭在预言中的位置",
+      "summary": "千星纪游记下厄兆先锋流传的四末说，并以纳努克所行的「毁灭」举出一种走向终末的预言。预言描述一种结局，对纳努克行动动机的解释仍有不同猜测。",
+      "source_id": "fables_2"
+    },
+    {
+      "id": "v13-lore-08",
+      "title": "禁闭舱段的初次会面",
+      "summary": "绥园危机平息后，开拓者返回空间站并初次与阮·梅见面。禁闭舱段的异常出现在阮·梅进行克隆培育的过程中；「黄金与机械」里的模拟博识尊属于另一项工作。",
+      "source_id": "release_16"
+    },
+    {
+      "id": "v15-lore-01",
+      "title": "匹诺康尼的终末任务",
+      "summary": "3.8版本开放了匹诺康尼的终末任务「记忆是梦的开场白」。常规参与条件是走完「异乡异客」，也可以使用「终末视界•飞跃开拓」提前进入。",
+      "source_id": "release_38_cn",
+      "scene_prompt": "朋友在匹诺康尼任务列表里找不到3.8的新章节。帮我留一张便条，写它的任务分类和进入方式。"
+    },
+    {
+      "id": "v15-lore-02",
+      "title": "二相乐园开篇的两章",
+      "summary": "二相乐园的4.1开拓任务名为「献给破晓的失控」。常规顺序是先完成4.0的「满月是神不在的时间」，二相乐园这条任务线也支持通过「终末视界•飞跃开拓」提前体验。",
+      "source_id": "release_41_mission"
+    },
+    {
+      "id": "v15-lore-03",
+      "title": "二相乐园忘川篇的衔接",
+      "summary": "4.3版本开放二相乐园的「沉于生者的忘川」。常规流程要求完成4.2的「如是，众生欢笑不已」。这条任务线可通过「终末视界•飞跃开拓」提前体验。",
+      "source_id": "release_43"
+    },
+    {
+      "id": "v15-lore-04",
+      "title": "4.5版本的千星城任务",
+      "summary": "千星城的开拓任务是「挥掷千星的筹码」，接着可体验开拓续闻「亏成首富，从不要钱开始」。公告建议到访千星城前读完二相乐园的「鸣笛于归寂之时」，两项新任务的参与条件均为开拓等级至少21级。",
+      "source_id": "release_45_cn",
+      "scene_prompt": "把4.5的主线和续闻排到千星城的导览页上。从二相乐园翻过去时，先读哪一页？"
+    },
+    {
+      "id": "v15-lore-05",
+      "title": "从千星城返回二相乐园",
+      "summary": "4.7版本的开拓任务「此刻，将群星付之一笑」归入二相乐园，参与条件为开拓等级至少21级。公告建议先完成千星城开拓任务「月升之前，与兽共舞」。",
+      "source_id": "release_47_cn"
+    }
+  ],
+  "version": 6
+}

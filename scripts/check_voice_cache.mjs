@@ -6,6 +6,8 @@
 // 用法：先起无头 Edge（带 --autoplay-policy=no-user-gesture-required），再
 //   node check_voice_cache.mjs [url]
 
+import {STUB} from './memory_chats.mjs';
+
 const PORT = Number(process.env.CDP_PORT || 9222);
 const URL_ = process.argv[2] || 'http://127.0.0.1:7788/';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -49,6 +51,7 @@ const cdp = connect((await findPage()).webSocketDebuggerUrl);
 await cdp.ready;
 await cdp.send('Page.enable');
 await cdp.send('Runtime.enable');
+await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source: STUB});   // 假会话不能写进真实记录
 const ev = async (expr, awaitPromise = false) => {
   const r = await cdp.send('Runtime.evaluate',
     {expression: expr, returnByValue: true, awaitPromise});

@@ -77,7 +77,7 @@ def diagnose():
             result['tailscale']={'backend_state':d.get('BackendState'),'online':bool((d.get('Self') or {}).get('Online')),
                                  'peers':len(d.get('Peer') or {}),'ok':p.returncode==0}
         except Exception as e:result['tailscale']={'ok':False,'error':str(e)[:120]}
-    gs=Path(os.getenv('RM_GPTSOVITS_ROOT',r'G:\ai\GPT-SoVITS\GPT-SoVITS-main'))
+    gs=Path(os.getenv('RM_GPTSOVITS_ROOT',r'H:\ai\GPT-SoVITS\GPT-SoVITS-main'))
     try:
         import yaml
         selected=yaml.safe_load((gs/'GPT_SoVITS/configs/tts_infer.yaml').read_text(encoding='utf-8'))['custom']
